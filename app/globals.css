@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+/* Provisional: se sustituye al cerrar la dirección artística. */
+@theme {
+  --color-noche: #0d1410;
+  --color-crema: #fff5df;
+  --color-oro: #ffc94a;
+  --color-acento: #d93645;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--color-noche);
+  color: var(--color-crema);
+}
