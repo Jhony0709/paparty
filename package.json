@@ -1,5 +1,5 @@
 {
-  "name": "donpepo-navidad",
+  "name": "paparty",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -7,23 +7,30 @@
     "build": "next build",
     "start": "next start",
     "invitados": "node scripts/invitados.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "audio": "node scripts/audio.mjs",
+    "voces": "node scripts/voces-prueba.mjs",
+    "dev:fr": "NEXT_PUBLIC_EDICION=fr next dev -p 3101",
+    "build:fr": "NEXT_PUBLIC_EDICION=fr next build",
+    "postales": "node scripts/postales.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
     "@supabase/supabase-js": "^2",
     "howler": "^2.2.4",
     "motion": "^12",
-    "next": "latest",
-    "react": "latest",
-    "react-dom": "latest",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "zod": "^4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/howler": "^2.2.12",
     "@types/node": "^22",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "qrcode": "^1.5.4",
     "tailwindcss": "^4",
     "typescript": "^5",

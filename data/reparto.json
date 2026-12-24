@@ -1,0 +1,29 @@
+{
+  "ella": {
+    "nombre": "",
+    "voz": "ELEVENLABS_VOICE_ELLA",
+    "dice": [
+      "ronda",
+      "ensayo",
+      "listos",
+      "reglas-2",
+      "apura",
+      "mejor",
+      "mejor2",
+      "empate-prueba",
+      "trivia-nadie"
+    ]
+  },
+  "el": {
+    "nombre": "",
+    "voz": "ELEVENLABS_VOICE_EL",
+    "dice": [
+      "reglas-3",
+      "dados",
+      "atajo",
+      "rodadero",
+      "villano-atras",
+      "villano-adelante"
+    ]
+  }
+}

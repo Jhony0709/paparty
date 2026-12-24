@@ -1,0 +1,22 @@
+{
+  "primero": {
+    "texto": "¡{nombre} llegó de primero! ¡Eso es tener palabra!",
+    "tono": "[surprised, delighted, booming] ¡{nombre} llegó de primero! [proud, grandfatherly] ¡Eso es tener palabra!"
+  },
+  "ultimo": {
+    "texto": "¡Y con {nombre} quedó completa la familia!",
+    "tono": "[building excitement] ¡Y con {nombre}… [shouting, overjoyed] quedó completa la familia!"
+  },
+  "gana": {
+    "texto": "¡La estrella vuelve a brillar gracias a… {nombre}!",
+    "tono": "[solemn, dramatic, slow] La estrella vuelve a brillar gracias a… [shouting, euphoric] ¡{nombre}! [cheering, laughing]"
+  },
+  "mejor": {
+    "texto": "¡{nombre} se lleva la prueba y el mejor dado! ¡Qué nivel!",
+    "tono": "[impressed, energetic] ¡{nombre} se lleva la prueba y el mejor dado! [sassy, admiring] ¡Qué nivel!"
+  },
+  "mejor2": {
+    "texto": "¡Esta fue de {nombre}! Los demás, a tomar nota.",
+    "tono": "[quick, triumphant] ¡Esta fue de {nombre}! [teasing, dry] Los demás… a tomar nota."
+  }
+}

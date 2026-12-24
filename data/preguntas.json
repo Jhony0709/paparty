@@ -1,0 +1,117 @@
+[
+  {
+    "tipo": "memoria",
+    "texto": "Memoria: repitan los colores",
+    "pasos": 4,
+    "sorpresa": {
+      "tipo": "villano-adelante"
+    }
+  },
+  {
+    "tipo": "trivia",
+    "texto": "¿Qué día empieza la Novena de Aguinaldos?",
+    "opciones": [
+      "El 16 de diciembre",
+      "El 8 de diciembre",
+      "El 24 de diciembre",
+      "El 1 de diciembre"
+    ],
+    "correcta": 0,
+    "sorpresa": {
+      "tipo": "villano-atras"
+    }
+  },
+  {
+    "tipo": "agita",
+    "texto": "¡Agiten el regalo! Sacudan el celular",
+    "segundos": 10,
+    "sorpresa": {
+      "tipo": "reflejo"
+    }
+  },
+  {
+    "tipo": "observa",
+    "texto": "Ojo de águila: ¿cuál no se mueve?",
+    "sorpresa": {
+      "tipo": "sino",
+      "texto": "¿Se van a comer otro buñuelo?"
+    }
+  },
+  {
+    "tipo": "estima",
+    "texto": "¿Cuántos renos tiran del trineo de Papá Noel, contando a Rodolfo?",
+    "min": 1,
+    "max": 20,
+    "correcta": 9,
+    "unidad": "renos",
+    "sorpresa": {
+      "tipo": "zancadilla"
+    }
+  },
+  {
+    "tipo": "sopla",
+    "texto": "¡Soplen la velita! Aviven la llama",
+    "segundos": 12,
+    "sorpresa": {
+      "tipo": "villano-adelante"
+    }
+  },
+  {
+    "tipo": "ppt",
+    "texto": "Piedra, papel o tijera",
+    "sorpresa": {
+      "tipo": "villano-atras"
+    }
+  },
+  {
+    "tipo": "trivia",
+    "texto": "¿Con qué se acompaña la natilla en Navidad?",
+    "opciones": [
+      "Con arepas",
+      "Con empanadas",
+      "Con buñuelos",
+      "Con tamales"
+    ],
+    "correcta": 2,
+    "sorpresa": {
+      "tipo": "reflejo"
+    }
+  },
+  {
+    "tipo": "equilibrio",
+    "texto": "Equilibrio: la vela dentro del aro",
+    "segundos": 15,
+    "sorpresa": {
+      "tipo": "sino",
+      "texto": "¿Ya abrieron algún regalo a escondidas?"
+    }
+  },
+  {
+    "tipo": "pulso",
+    "texto": "¡Pulso! Toquen el botón sin parar",
+    "segundos": 10,
+    "sorpresa": {
+      "tipo": "zancadilla"
+    }
+  },
+  {
+    "tipo": "cara",
+    "texto": "Pon la cara: hagan los gestos",
+    "caras": 5,
+    "segundos": 30,
+    "sorpresa": {
+      "tipo": "villano-atras"
+    }
+  },
+  {
+    "tipo": "trivia",
+    "texto": "¿Cuál de estos NO es típico de la Navidad colombiana?",
+    "opciones": [
+      "Buñuelos",
+      "Natilla",
+      "Hojuelas",
+      "Sushi"
+    ],
+    "correcta": 3
+  }
+]

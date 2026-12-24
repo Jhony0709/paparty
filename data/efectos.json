@@ -1,0 +1,12 @@
+{
+  "viento": { "texto": "Soft winter wind with gentle sleigh bells, calm, magical", "segundos": 4 },
+  "regalo-tiembla": { "texto": "A cardboard gift box shaking and rattling, something moving inside, playful", "segundos": 2 },
+  "pop": { "texto": "Cartoon pop of a box lid flying off, followed by a short confetti burst", "segundos": 1.5 },
+  "llegada": { "texto": "Short cheerful doorbell chime, two notes, warm", "segundos": 1 },
+  "avatar": { "texto": "Soft paper pop, light and friendly UI sound", "segundos": 0.5 },
+  "pregunta": { "texto": "Game show question reveal sting, short brass and bell hit", "segundos": 1.5 },
+  "voto": { "texto": "Tiny wooden click, soft, satisfying", "segundos": 0.5 },
+  "redoble": { "texto": "Snare drum roll building for two seconds ending in a cymbal hit", "segundos": 3 },
+  "marcador": { "texto": "Quick ascending xylophone run, playful scoreboard sound", "segundos": 1.5 },
+  "victoria": { "texto": "Triumphant short fanfare with brass, bells and crowd cheering", "segundos": 4 }
+}

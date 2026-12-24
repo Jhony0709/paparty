@@ -3,8 +3,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import QRCode from 'qrcode'
 
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
-const RUTA = new URL('../data/invitados.json', import.meta.url)
-const base = (process.env.URL_BASE ?? process.argv[2] ?? '').replace(/\/$/, '')
+// `--fr`: los invitados de la edición francesa, con sus QR hacia su propio dominio
+const FR = process.argv.includes('--fr')
+const RUTA = new URL(`../data/invitados${FR ? '.fr' : ''}.json`, import.meta.url)
+const base = (process.env.URL_BASE ?? process.argv.slice(2).find((a) => a.startsWith('http')) ?? '').replace(/\/$/, '')
 
 if (!base.startsWith('http')) {
   console.error('Falta el dominio: URL_BASE=https://tu-dominio pnpm invitados')

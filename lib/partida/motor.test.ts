@@ -1,0 +1,340 @@
+import { describe, expect, it } from 'vitest'
+import { bonosDe, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, type Accion } from './motor'
+import { REGLAS, type Prueba } from './preguntas'
+import { avanzar, empujar, ESCALERAS, META, RODADEROS } from './tablero'
+
+type E = typeof INICIAL
+const TRIVIA: Prueba = { tipo: 'trivia', texto: 'x?', opciones: ['a', 'b', 'c', 'd'], correcta: 2 }
+const MEMORIA: Prueba = { tipo: 'memoria', texto: 'x', pasos: 4 }
+const OBSERVA: Prueba = { tipo: 'observa', texto: 'x' }
+const PPT: Prueba = { tipo: 'ppt', texto: 'x' }
+let programa: Prueba[] = [TRIVIA, TRIVIA]
+const reducir = (e: E, a: Accion) => reducirCon(e, a, programa)
+const jugar = (acciones: Accion[], desde: E = INICIAL) => acciones.reduce(reducir, desde)
+const voto = (codigo: string, a: string, ahora = 0): Accion => ({ tipo: 'votar', codigo, a, ahora })
+const tiempo = (e: E): Accion => ({ tipo: 'tiempo', ahora: e.limite ?? 0, semilla: 0.3 })
+const tirar = (codigo: string, valor: number, ahora = 0): Accion => ({ tipo: 'tirar', codigo, valor, ahora, semilla: 0.3 })
+const pasa = (e: E) => reducir(e, tiempo(e))
+
+const sala = jugar(
+  ['A', 'B', 'C'].flatMap((codigo): Accion[] => [
+    { tipo: 'llegada', invitado: { codigo, nombre: `Jugador ${codigo}` } },
+    { tipo: 'avatar', codigo, avatar: 1 },
+  ]),
+)
+const TIPOS = ['trivia', 'memoria', 'observa', 'ppt', 'estima', 'pulso', 'agita', 'sopla', 'equilibrio', 'cara']
+/** Empieza la partida y va directo a la primera ronda de verdad: reglas saltadas y todo ya practicado */
+const con = (p: Prueba[]) => {
+  programa = p
+  const reglas = reducir(sala, { tipo: 'empezar', ahora: 0, semilla: 0.42 })
+  return reducir({ ...reglas, ensayados: TIPOS }, { tipo: 'saltar', ahora: 0, semilla: 0.42 })
+}
+/** Lleva una ronda hasta los dados con el minijuego sin respuestas */
+const hastaDados = (e: E) => pasa(pasa(e))
+
+describe('tablero', () => {
+  it('avanza, sube escaleras, baja rodaderos y no pasa de la meta', () => {
+    expect(avanzar('A', 0, 2)).toEqual([{ codigo: 'A', de: 0, a: 2, por: 'dado' }])
+    const [pie, arriba] = Object.entries(ESCALERAS).map(([de, a]) => [Number(de), a])[0]
+    expect(avanzar('A', pie - 2, 2).at(-1)).toEqual({ codigo: 'A', de: pie, a: arriba, por: 'escalera' })
+    const [alto, abajo] = Object.entries(RODADEROS).map(([de, a]) => [Number(de), a])[0]
+    expect(avanzar('A', alto - 2, 2).at(-1)).toEqual({ codigo: 'A', de: alto, a: abajo, por: 'rodadero' })
+    expect(avanzar('A', META - 1, 6)).toEqual([{ codigo: 'A', de: META - 1, a: META, por: 'dado' }])
+  })
+  it('ninguna escalera ni rodadero encadena con otro ni sale del tablero', () => {
+    for (const destino of [...Object.values(ESCALERAS), ...Object.values(RODADEROS)]) {
+      expect(ESCALERAS[destino] ?? RODADEROS[destino]).toBeUndefined()
+      expect(destino).toBeGreaterThan(0)
+      expect(destino).toBeLessThan(META)
+    }
+  })
+  it('un empujón no hace ganar ni saca del tablero', () => {
+    expect(empujar('A', META - 1, 3, 'villano')).toEqual([])
+    expect(empujar('A', 1, -3, 'villano')[0].a).toBe(0)
+  })
+})
+
+describe('minijuegos', () => {
+  it('quiz: acierto más rapidez, y el podio da casillas extra', () => {
+    const e = jugar([voto('A', '2', 0), voto('B', '2', 10000), voto('C', '1', 0)], con([TRIVIA, TRIVIA]))
+    expect(e.fase).toBe('revelacion')
+    expect(e.ganados).toEqual({ A: 100, B: 80 })
+    expect(e.bonos).toEqual({ A: 3, B: 2 })
+  })
+  it('los empates comparten bono y sin puntos no hay bono', () => {
+    expect(bonosDe({ A: 50, B: 50, C: 20, D: 0 })).toEqual({ A: 3, B: 3, C: 2 })
+  })
+  it('memoria: cuenta cada color bien puesto, aunque haya fallos en medio, y no se responde antes de ver la secuencia', () => {
+    const e = con([MEMORIA, TRIVIA])
+    expect(e.secuencia).toHaveLength(4)
+    expect(e.inicio).toBeGreaterThan(4000)
+    expect(reducir(e, voto('A', '0', 100))).toBe(e)
+    const bien = e.secuencia.join('')
+    const mal = `${e.secuencia[0]}${(e.secuencia[1] + 1) % 4}${e.secuencia[2]}${e.secuencia[3]}`
+    const fin = jugar([voto('A', bien, e.inicio!), voto('B', mal, e.inicio!), voto('C', String((e.secuencia[0] + 1) % 4), e.inicio!)], e)
+    expect(fin.ganados).toEqual({ A: 70, B: 30 })
+  })
+  it('ojo de águila: una rejilla sin repetidos y un único quieto', () => {
+    const e = con([OBSERVA, TRIVIA])
+    expect(new Set(e.rejilla).size).toBe(16)
+    const fin = jugar([voto('A', String(e.objetivo)), voto('B', String((e.objetivo + 1) % 16)), voto('C', '16')], e)
+    expect(fin.fase).toBe('pregunta')
+    expect(pasa(fin).ganados).toEqual({ A: 100 })
+  })
+  it('piedra, papel o tijera: tres subrondas de todos contra todos', () => {
+    let e = con([PPT, TRIVIA])
+    e = jugar([voto('A', 'piedra'), voto('B', 'tijera'), voto('C', 'tijera')], e)
+    expect(e).toMatchObject({ fase: 'pregunta', subronda: 1, ganados: { A: 20 }, manos: { A: 'piedra' }, votos: {} })
+    expect(reducir(e, voto('A', 'papel', 0))).toBe(e)
+    const t = e.inicio!
+    e = jugar([voto('A', 'papel', t), voto('B', 'tijera', t), voto('C', 'piedra', t)], e)
+    expect(e.ganados).toEqual({ A: 30, B: 10, C: 10 })
+    e = jugar([voto('A', 'lagarto', e.inicio!), voto('B', 'papel', e.inicio!)], e)
+    expect(e.votos).toEqual({ B: 'papel' })
+    e = pasa(e)
+    expect(e.fase).toBe('revelacion')
+    expect(e.bonos).toEqual({ A: 3, B: 2, C: 2 })
+  })
+})
+
+describe('minijuegos nuevos', () => {
+  const ESTIMA: Prueba = { tipo: 'estima', texto: 'x?', min: 0, max: 100, correcta: 40 }
+  const PULSO: Prueba = { tipo: 'pulso', texto: 'x', segundos: 10 }
+  it('a ojo: sin reloj, gana quien más se acerca y a igual distancia se comparte puesto', () => {
+    const e = con([ESTIMA, TRIVIA])
+    expect(e.limite! - e.inicio!).toBe(SIN_PLAZO)
+    expect(reducir(e, voto('A', '101'))).toBe(e)
+    expect(reducir(e, voto('A', 'mucho'))).toBe(e)
+    const fin = jugar([voto('A', '45'), voto('B', '35'), voto('C', '90')], e)
+    expect(fin).toMatchObject({ fase: 'revelacion', ganados: { A: 100, B: 100, C: 70 }, bonos: { A: 3, B: 3, C: 2 } })
+  })
+  it('pulso: cuenta toques hasta que acaba el tiempo, sin creerse cifras imposibles', () => {
+    const e = con([PULSO, TRIVIA])
+    const toca = (codigo: string, n: number, ahora: number): Accion => ({ tipo: 'toques', codigo, n, ahora })
+    let x = jugar([toca('A', 30, 5000), toca('B', 20, 5000), toca('A', 25, 6000), toca('C', 9000, 5000)], e)
+    expect(x.fase).toBe('pregunta')
+    expect(x.toques.A).toBe(30)
+    expect(x.toques.B).toBe(20)
+    expect(x.toques.C).toBeLessThan(100)
+    x = pasa(reducir(x, toca('C', 0, 9000)))
+    expect(x.fase).toBe('revelacion')
+    expect(x.ganados).toEqual({ C: 100, A: 70, B: 50 })
+    expect(reducir(x, toca('A', 99, 9500))).toBe(x)
+  })
+})
+
+describe('quien llega tarde', () => {
+  it('entra en la casilla del último y con una cara que nadie tiene', () => {
+    const e = con([TRIVIA, TRIVIA])
+    const tarde = reducir(e, { tipo: 'llegada', invitado: { codigo: 'Z', nombre: 'Zoe' } })
+    const zoe = tarde.jugadores.find((j) => j.codigo === 'Z')!
+    expect(zoe.avatar).not.toBeNull()
+    expect(e.jugadores.some((j) => j.avatar === zoe.avatar)).toBe(false)
+    expect(tarde.posiciones.Z).toBe(0)
+  })
+})
+
+describe('minijuegos con sensores', () => {
+  const toca = (codigo: string, n: number, ahora: number): Accion => ({ tipo: 'toques', codigo, n, ahora })
+  it('agitar, soplar y equilibrio: gana la cifra más alta, con un tope creíble por segundo', () => {
+    for (const tipo of ['agita', 'sopla', 'equilibrio'] as const) {
+      const e = con([{ tipo, texto: 'x', segundos: 10 }, TRIVIA])
+      let x = jugar([toca('A', 40, 5000), toca('B', 25, 5000), toca('C', 9000, 5000)], e)
+      expect(x.toques).toMatchObject({ A: 40, B: 25 })
+      expect(x.toques.C).toBeLessThanOrEqual(72)
+      x = pasa(x)
+      expect(x).toMatchObject({ fase: 'revelacion', ganados: { C: 100, A: 70, B: 50 } })
+    }
+  })
+  it('pon la cara: pide gestos sin repetir dos seguidos y puntúa los logrados más lo que sobre de tiempo', () => {
+    const e = con([{ tipo: 'cara', texto: 'x', caras: 5 }, TRIVIA])
+    expect(e.secuencia).toHaveLength(5)
+    expect(e.secuencia.every((g, i) => g >= 0 && g <= 4 && g !== e.secuencia[i - 1])).toBe(true)
+    const x = pasa(jugar([toca('A', 512, 20000), toca('B', 300, 20000), toca('C', 99999, 20000)], e))
+    expect(x.toques.C).toBe(530)
+    expect(x.ganados).toEqual({ C: 100, A: 70, B: 50 })
+  })
+})
+
+describe('ronda', () => {
+  it('minijuego → resultado → dados → camino, con el dado más el bono', () => {
+    let e = jugar([voto('A', '2'), voto('B', '0'), voto('C', '0')], con([TRIVIA, TRIVIA]))
+    e = pasa(e)
+    expect(e.fase).toBe('dados')
+    e = jugar([tirar('A', 4), tirar('A', 6), tirar('B', 7), tirar('B', 2)], e)
+    expect(e.dados).toEqual({ A: 4, B: 2 })
+    e = reducir(e, tirar('C', 5, 1000))
+    expect(e.fase).toBe('camino')
+    // Cada uno queda donde le deja su tirada: si cae al pie de una escalera, arriba
+    const cae = (n: number) => ESCALERAS[n] ?? n
+    expect(e.posiciones).toEqual({ A: cae(7), B: cae(2), C: cae(5) })
+    expect(e.inicio).toBe(1000 + MS.verDados)
+    expect(e.tras).toBe('ronda')
+    expect(pasa(e)).toMatchObject({ fase: 'pregunta', pregunta: 1, bonos: {}, dados: {} })
+  })
+  it('quien no tira a tiempo recibe un dado al azar', () => {
+    const e = pasa(hastaDados(con([TRIVIA, TRIVIA])))
+    expect(e.fase).toBe('camino')
+    for (const c of ['A', 'B', 'C']) expect(e.dados[c]).toBeGreaterThanOrEqual(1)
+  })
+  it('un reloj viejo no adelanta la partida', () => {
+    const e = con([TRIVIA, TRIVIA])
+    expect(reducir(e, { tipo: 'tiempo', ahora: 5000, semilla: 0.1 })).toBe(e)
+  })
+  it('mueve primero el que va último', () => {
+    const e = jugar([tirar('A', 1), tirar('B', 1), tirar('C', 1)], { ...hastaDados(con([TRIVIA, TRIVIA])), posiciones: { A: 10, B: 2, C: 5 } })
+    expect(e.movimientos.filter((m) => m.por === 'dado').map((m) => m.codigo)).toEqual(['B', 'C', 'A'])
+  })
+  it('termina cuando alguien llega a la meta o se acaban las rondas', () => {
+    const cerca = { ...hastaDados(con([TRIVIA, TRIVIA])), posiciones: { A: META - 3, B: 1, C: 1 } }
+    const llego = jugar([tirar('A', 6), tirar('B', 1), tirar('C', 1)], cerca)
+    expect(llego.tras).toBe('fin')
+    expect(pasa(llego).fase).toBe('fin')
+    expect(ganadores(pasa(llego)).map((j) => j.codigo)).toEqual(['A'])
+    const ultima = pasa(pasa(hastaDados(con([TRIVIA]))))
+    expect(ultima.fase).toBe('fin')
+  })
+})
+
+describe('sorpresas', () => {
+  const tras = (tipo: 'villano-atras' | 'villano-adelante' | 'reflejo' | 'zancadilla', posiciones: Record<string, number>) => {
+    const e = hastaDados(con([{ ...TRIVIA, sorpresa: { tipo } }, TRIVIA]))
+    const movido = jugar([tirar('A', 1), tirar('B', 1), tirar('C', 1)], e)
+    expect(movido.tras).toBe('sorpresa')
+    return pasa({ ...movido, posiciones })
+  }
+  it('Juanito manda atrás al líder y adelante al último', () => {
+    expect(pasa(tras('villano-atras', { A: 12, B: 5, C: 5 })).posiciones).toEqual({ A: 9, B: 5, C: 5 })
+    expect(pasa(tras('villano-adelante', { A: 12, B: 5, C: 4 })).posiciones).toEqual({ A: 12, B: 5, C: 7 })
+    expect(pasa(tras('villano-atras', { A: 5, B: 5, C: 5 })).movimientos).toEqual([])
+  })
+  it('mis aguinaldos: pierde quien se adelanta o no toca; si todos llegan, el más lento', () => {
+    const e = tras('reflejo', { A: 10, B: 10, C: 10 })
+    expect(e.fase).toBe('sorpresa')
+    const fin = jugar([voto('A', 'ya', e.inicio! - 2000), voto('B', 'ya', e.inicio! + 300)], e)
+    expect(pasa(fin).posiciones).toEqual({ A: 8, B: 11, C: 8 })
+    const todos = jugar([voto('A', 'ya', e.inicio! + 200), voto('B', 'ya', e.inicio! + 900), voto('C', 'ya', e.inicio! + 500)], e)
+    expect(todos.fase).toBe('camino')
+    expect(todos.posiciones).toEqual({ A: 11, B: 8, C: 10 })
+    expect(pasa(todos)).toMatchObject({ fase: 'pregunta', pregunta: 1 })
+  })
+  it('zancadilla: retrocede el más elegido y nadie se elige a sí mismo', () => {
+    const e = tras('zancadilla', { A: 10, B: 10, C: 10 })
+    expect(reducir(e, voto('A', 'A'))).toBe(e)
+    const t = e.inicio!
+    expect(jugar([voto('A', 'B', t), voto('B', 'C', t), voto('C', 'B', t)], e).posiciones).toEqual({ A: 10, B: 8, C: 10 })
+  })
+  it('al sí y al no: pierde quien toca sí o no', () => {
+    const e = hastaDados(con([{ ...TRIVIA, sorpresa: { tipo: 'sino', texto: '¿?' } }, TRIVIA]))
+    const s = pasa({ ...jugar([tirar('A', 1), tirar('B', 1), tirar('C', 1)], e), posiciones: { A: 10, B: 10, C: 10 } })
+    const t = s.inicio!
+    expect(jugar([voto('A', 'si', t), voto('B', 'ni', t), voto('C', 'no', t)], s).posiciones).toEqual({ A: 8, B: 11, C: 8 })
+  })
+})
+
+describe('sala y presencia', () => {
+  it('nadie entra dos veces y se necesitan dos conectados para empezar', () => {
+    expect(reducir(sala, { tipo: 'llegada', invitado: { codigo: 'A', nombre: 'x' } })).toBe(sala)
+    const dos = reducir(sala, { tipo: 'presencia', ausentes: ['B', 'C'], ahora: 0, semilla: 0 })
+    expect(reducir(dos, { tipo: 'empezar', ahora: 0, semilla: 0 })).toBe(dos)
+    const uno = reducir(sala, { tipo: 'presencia', ausentes: ['C'], ahora: 0, semilla: 0 })
+    programa = [TRIVIA]
+    expect(reducir(uno, { tipo: 'empezar', ahora: 0, semilla: 0 }).jugadores.map((j) => j.codigo)).toEqual(['A', 'B'])
+  })
+  it('al volver deja de estar ausente y conserva su avatar', () => {
+    const fuera = reducir(sala, { tipo: 'presencia', ausentes: ['B'], ahora: 0, semilla: 0 })
+    const vuelve = reducir(fuera, { tipo: 'llegada', invitado: { codigo: 'B', nombre: 'x' } })
+    expect(vuelve.ausentes).toEqual([])
+    expect(vuelve.jugadores).toEqual(sala.jugadores)
+  })
+  it('no se espera a un desconectado: ni en el minijuego ni en los dados', () => {
+    const e = jugar([voto('A', '2'), voto('B', '2')], con([TRIVIA, TRIVIA]))
+    expect(e.fase).toBe('pregunta')
+    const sinC = reducir(e, { tipo: 'presencia', ausentes: ['C'], ahora: 0, semilla: 0.2 })
+    expect(sinC.fase).toBe('revelacion')
+    const dados = jugar([tirar('A', 3), tirar('B', 3)], pasa(sinC))
+    expect(dados.fase).toBe('camino')
+    expect(dados.dados.C).toBeGreaterThanOrEqual(1)
+  })
+  it('quien llega tarde entra en la casilla del último', () => {
+    const e = { ...con([TRIVIA, TRIVIA]), posiciones: { A: 9, B: 4, C: 6 } }
+    expect(reducir(e, { tipo: 'llegada', invitado: { codigo: 'D', nombre: 'x' } }).posiciones.D).toBe(4)
+  })
+  it('reiniciar vuelve a la sala con los mismos jugadores en la salida; vaciar saca a todos', () => {
+    const e = reducir({ ...con([TRIVIA]), posiciones: { A: 9 } }, { tipo: 'reiniciar' })
+    expect(e).toMatchObject({ fase: 'sala', posiciones: {} })
+    expect(e.jugadores.map((j) => [j.codigo, j.avatar])).toEqual(sala.jugadores.map((j) => [j.codigo, j.avatar]))
+    expect(reducir(sala, { tipo: 'vaciar' })).toEqual(INICIAL)
+  })
+})
+
+describe('reglas y práctica', () => {
+  const empezar = (p: Prueba[], dura?: (voz: string) => number) => {
+    programa = p
+    return reducirCon(sala, { tipo: 'empezar', ahora: 0, semilla: 0.42 }, p, dura)
+  }
+  it('primero se explican las reglas, una a una, y se pueden saltar', () => {
+    let e = empezar([MEMORIA, TRIVIA])
+    expect(e).toMatchObject({ fase: 'reglas', paso: 0 })
+    for (let n = 1; n < REGLAS; n++) expect((e = pasa(e))).toMatchObject({ fase: 'reglas', paso: n })
+    expect(pasa(e)).toMatchObject({ fase: 'pregunta', ensayo: true, pregunta: 0 })
+    expect(reducir(empezar([MEMORIA, TRIVIA]), { tipo: 'saltar', ahora: 0, semilla: 0.1 }).fase).toBe('pregunta')
+  })
+  it('cada tipo de minijuego se practica una vez: no puntúa y la ronda de verdad espera a que todos estén listos', () => {
+    const practica = reducir(empezar([TRIVIA, TRIVIA]), { tipo: 'saltar', ahora: 0, semilla: 0.1 })
+    expect(practica.ensayo).toBe(true)
+    // En práctica se responde la pregunta de ensayo, cuya correcta es la primera
+    const listos = jugar([voto('A', '0'), voto('B', '1'), voto('C', '0')], practica)
+    expect(listos).toMatchObject({ fase: 'listos', ganados: { A: 100, C: 70 }, bonos: {} })
+    expect(listos.jugadores.every((j) => j.puntos === 0)).toBe(true)
+    expect(reducir(listos, voto('A', 'otra'))).toBe(listos)
+    const casi = jugar([voto('A', 'listo'), voto('B', 'listo')], listos)
+    expect(casi.fase).toBe('listos')
+    const real = reducir(casi, voto('C', 'listo'))
+    expect(real).toMatchObject({ fase: 'pregunta', ensayo: false, pregunta: 0, ensayados: ['trivia'], votos: {} })
+    // La segunda ronda es del mismo tipo: ya no hay práctica
+    let e = jugar([voto('A', '2'), voto('B', '2'), voto('C', '2')], real)
+    while (e.pregunta === 0) e = e.fase === 'dados' ? jugar([tirar('A', 1), tirar('B', 1), tirar('C', 1)], e) : pasa(e)
+    expect(e).toMatchObject({ fase: 'pregunta', pregunta: 1, ensayo: false })
+  })
+  it('desde la tele se puede dar a todos por listos', () => {
+    const practica = reducir(empezar([OBSERVA, TRIVIA]), { tipo: 'saltar', ahora: 0, semilla: 0.1 })
+    const listos = pasa(practica)
+    expect(listos.fase).toBe('listos')
+    expect(reducir(listos, { tipo: 'cerrar', ahora: 0, semilla: 0.2 })).toMatchObject({ fase: 'pregunta', ensayo: false })
+  })
+  it('el quiz no tiene reloj: se cierra cuando responden todos o desde la tele', () => {
+    const e = con([TRIVIA, TRIVIA])
+    expect(e.limite! - e.inicio!).toBe(SIN_PLAZO)
+    const uno = reducir(e, voto('A', '2', 5 * 60 * 1000))
+    expect(uno.fase).toBe('pregunta')
+    expect(reducir(uno, { tipo: 'cerrar', ahora: 0, semilla: 0.2 })).toMatchObject({ fase: 'revelacion', ganados: { A: 100 } })
+    expect(reducir(con([MEMORIA, TRIVIA]), { tipo: 'cerrar', ahora: 0, semilla: 0.2 }).fase).toBe('pregunta')
+  })
+  it('nada se puede responder mientras los presentadores hablan', () => {
+    const dura = (voz: string) => (voz === 'ronda-1' ? 6000 : voz === 'reglas-1' ? 4000 : 0)
+    const reglas = empezar([OBSERVA, TRIVIA], dura)
+    expect(reglas.limite).toBeGreaterThan(4000)
+    const e = reducirCon({ ...reglas, ensayados: TIPOS }, { tipo: 'saltar', ahora: 0, semilla: 0.1 }, programa, dura)
+    expect(e.inicio).toBeGreaterThan(6000)
+    expect(reducir(e, voto('A', String(e.objetivo), 3000))).toBe(e)
+    expect(reducir(e, voto('A', String(e.objetivo), e.inicio!)).votos.A).toBeDefined()
+  })
+})
+
+describe('partida entera', () => {
+  it('con el programa real siempre termina y nadie se sale del tablero', async () => {
+    const { PROGRAMA } = await import('./preguntas')
+    programa = PROGRAMA
+    for (let n = 1; n <= 30; n++) {
+      let e = reducir(sala, { tipo: 'empezar', ahora: 0, semilla: n / 31 })
+      let vueltas = 0
+      while (e.fase !== 'fin' && vueltas++ < 300) {
+        const semilla = (n * 7 + vueltas) / 997
+        e = e.fase === 'listos' ? reducir(e, { tipo: 'cerrar', ahora: 0, semilla }) : reducir(e, { tipo: 'tiempo', ahora: e.limite!, semilla })
+      }
+      expect(e.fase).toBe('fin')
+      for (const c of Object.values(e.posiciones)) expect(c >= 0 && c <= META).toBe(true)
+    }
+  })
+})

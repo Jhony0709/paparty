@@ -1,0 +1,93 @@
+{
+  "intro-01": "[clears throat] ¡Ejem! [confused, sleepy] ¿Ya es Navidad?… [shouting, overjoyed] ¡YA ES NAVIDAD!",
+  "intro-02": "[warm, theatrical, veteran showman] ¡Familia querida! [booming, excited] ¡Llegó la hora de jugar!",
+  "prologo": "[gasps, horrified] ¡Ay, mi madre! [indignant, theatrical] ¡Juanito nos apagó la estrella! [rallying, heroic, loud] ¡A cruzar el pueblo para encenderla otra vez!",
+  "bienvenida": "[warm, booming, veteran radio host] ¡Bienvenidos, mi gente! [playful, hurried] Saquen la postal y escaneen, que esto ya arranca.",
+  "espera-1": "[smug, relaxed, singsong] Yo aquí, divino, esperando… [chuckles] sin afán.",
+  "espera-2": "[nosy, teasing] ¿Quién falta? [mock outrage, laughs] ¡No me digan que sigue en la cocina!",
+  "espera-3": "[conspiratorial, mischievous] Ojo… [amused] el último en llegar lava la olla de la natilla. [chuckles]",
+  "llegada": [
+    "[excited, veteran sports announcer] ¡Ha llegado {nombre}! [cheering] ¡Qué alegría!",
+    "[surprised, delighted] ¡Ha llegado {nombre}! [laughs] ¡Ya era hora!",
+    "[booming, theatrical] ¡Ha llegado {nombre}! [excited] ¡Un aplauso, familia!",
+    "[warm, grandfatherly] ¡Ha llegado {nombre}! [playful] ¡Siga, siga, que está en su casa!"
+  ],
+  "avatar-pendiente": "[friendly, instructive] Miren el celular y escojan su personaje. [vain, teasing, chuckles] ¡El más buen mozo ya está pedido!",
+  "falta-uno": "[excited, teasing] ¡Falta uno solito! [knowing, amused] En toda familia hay un demorado.",
+  "todos": "[overjoyed, booming] ¡Ahora sí, familia completa! [warm, inviting] Cuando digan, arrancamos.",
+  "gana-empate": "[surprised, euphoric] ¡Empate! [warm, solemn, then laughing] En esta familia hasta la gloria se reparte.",
+  "reflejo": "[whispering, suspenseful] Atentos, que esta es de reflejos… [slow, mischievous] Toquen el celular solo cuando yo grite.",
+  "mis-aguinaldos": "[shouting, very loud, explosive] ¡MIS AGUINALDOS!",
+  "zancadilla": "[gleeful, gossipy] ¡La zancadilla! [fake sweet, mischievous] Con todo cariño… ¿a quién le meten el pie?",
+  "sino": "[excited, game show host] ¡Al sí y al no! [teasing, slow] Respondan sin decir sí ni no… [chuckles] si pueden.",
+  "apura": "[urgent, bossy, fast] ¡Se acaba el tiempo! [impatient, sassy] ¡Respondan ya, que no es para mañana!",
+  "trivia-nadie": "[deadpan, disbelief] ¿Nadie? [incredulous, laughing] ¿En serio? [sassy] Sin puntos no hay bono, familia.",
+  "empate-prueba": "[surprised] ¡Empate! [shrugging, playful] Ni modo: el bono se reparte.",
+  "ronda": {
+    "ultima": "[dramatic, loud] ¡Última ronda!",
+    "trivia": [
+      "[quick, sharp, energetic] ¡Pilas, que esta es de saber! [clear, curious] {texto}",
+      "[teasing, playful] A ver quién puso cuidado en la novena… [clear] {texto}",
+      "[confident, cheeky] Esta la sabe hasta la abuela. [clear, curious] {texto}"
+    ],
+    "memoria": [
+      "[energetic, sharp] ¡Memoria! [focused, slow] Miren bien los colores… [playful] y repítanlos igualitos.",
+      "[mischievous] Otra de memoria, y ahora más larga. [fast, teasing] ¡No parpadeen!",
+      "[dramatic, daring] Memoria otra vez… [slow, wicked] y esta es la más larga de la noche. [fast] ¡Concéntrense!"
+    ],
+    "observa": [
+      "[mysterious, intense] ¡Ojo de águila! [slow, curious] Todos se mueven… menos uno. [excited] ¡Encuéntrenlo!",
+      "[sly, playful] Otra vez ojo de águila. [whispering, teasing] El que parpadea… pierde.",
+      "[intense, hushed] Ojo de águila, por última vez. [slow] Uno solo está quieto… [excited] ¡búsquenlo!"
+    ],
+    "ppt": [
+      "[fierce, excited] ¡Duelo! [fast, rhythmic] Piedra, papel o tijera: tres rondas, todos contra todos. [sassy, laughing] ¡Y sin llorar!",
+      "[fierce, gleeful] ¡Revancha! [fast, rhythmic] Piedra, papel o tijera, tres rondas más. [sassy] A ver quién aprendió."
+    ],
+    "estima": [
+      "[curious, playful] ¡A ojo! Nadie lo sabe, así que adivinen. [clear, slow] {texto}",
+      "[teasing, daring] Otra a ojo… y esta es para los que tienen buena memoria. [clear] {texto}"
+    ],
+    "pulso": [
+      "[fierce, hyped] ¡Pulso! [fast, urgent] Dedos listos sobre el botón… [shouting] ¡y a tocar sin parar!",
+      "[gleeful, competitive] ¡Revancha de pulso! [fast] Calienten ese dedo… [shouting] ¡ya!"
+    ],
+    "agita": [
+      "[hyped, gleeful] ¡Agiten el regalo! [fast] Agarren bien el celular… [shouting] ¡y a sacudir!"
+    ],
+    "sopla": [
+      "[playful, breathy] ¡Soplen la velita! [slow, teasing] Cojan aire… [shouting] ¡y soplen sin parar!"
+    ],
+    "equilibrio": [
+      "[focused, hushed] Equilibrio. [slow, careful] Lleven la vela dentro del aro… [mischievous] y que no se les escape."
+    ],
+    "cara": [
+      "[gleeful, laughing] ¡Pon la cara! [fast, teasing] Cinco gestos, uno tras otro. [sassy] ¡El que se ría, pierde tiempo!"
+    ]
+  },
+  "dados-1": "[over the top football commentator, shouting] ¡A tirar el dado! [fast, hyped] ¡Dedo al celular, familia!",
+  "dados-2": "[hyped sports commentator, rising] ¡Dados al aire! [fast, urgent] ¡El que no toca, no avanza!",
+  "dados-3": "[excited commentator, rhythmic] ¡Vamos con los dados! [dramatic, drawn out] ¡Que ruede la suerte!",
+  "atajo": "[football commentator, ecstatic, shouting] ¡Escalera! [amazed, fast] ¡Eso es subir como la espuma!",
+  "rodadero": "[commentator, wincing] ¡Uy, rodadero! [laughing, drawn out, falling pitch] ¡Se nos fue para abajo!",
+  "villano-atras": "[panicking, football commentator] ¡Ay, ay, ay! [shouting, scandalized] ¡Juanito le sopló la velita al puntero! [dramatic] ¡Para atrás!",
+  "villano-adelante": "[stunned, breathless commentator] ¡No lo puedo creer! [shouting, amazed] ¡Juanito embistió al último… [laughs] y lo mandó para adelante!",
+  "reglas-1": "[warm, theatrical, veteran showman] Familia, la cosa es sencilla: [clear, storytelling] el primero que lleve su velita hasta la plaza enciende la estrella… [booming, excited] ¡y gana!",
+  "reglas-2": "[quick, sharp, confident] En cada ronda hay un minijuego en el celular. [playful, tempting] Los tres mejores se llevan casillas de regalo para el dado.",
+  "reglas-3": "[hyped football commentator] Después, ¡todos tiran el dado! [excited, rising] Si caen en escalera, suben. [wincing, laughing, falling pitch] Si caen en rodadero… ¡para abajo!",
+  "reglas-4": "[conspiratorial, mischievous] Y ojo con Juanito… y con mis aguinaldos: [amused, warning, chuckles] aquí nadie tiene el primer puesto seguro.",
+  "ensayo-trivia": "[friendly, clear, teacher-like] Primero, una de práctica. [instructive] Lean la pregunta y toquen la respuesta en el celular. [relaxed, playful] Sin afán: aquí se espera a todos.",
+  "ensayo-memoria": "[friendly, clear, teacher-like] Una de práctica. [instructive, slow] La tele muestra unos colores; cuando termine, [playful] repítanlos en el celular en el mismo orden.",
+  "ensayo-observa": "[friendly, clear, teacher-like] Una de práctica. [mysterious, slow] En la tele todos los dibujos se mueven… menos uno. [quick, playful] Encuéntrenlo y tóquenlo en el celular.",
+  "ensayo-ppt": "[friendly, clear, teacher-like] Una de práctica. [rhythmic] Escojan piedra, papel o tijera en el celular. [competitive, sassy] Ganan un punto por cada rival al que venzan.",
+  "listos": "[cheerful, quick] ¡Eso fue de práctica! [inviting] Cuando estén listos, toquen el botón del celular… [dramatic, teasing] y ahora sí va en serio.",
+  "final-juanito": "[surprised, delighted] ¡Miren quién volvió! [tender, amused] Juanito pide perdón… [laughing, warm] ¡y hasta trajo regalo!",
+  "final-fiesta": "[booming, overjoyed, veteran showman] ¡Ahora sí, familia: [shouting, euphoric] que empiece la fiesta! [cheering]",
+  "final-cierre": "[warm, heartfelt, slow] De parte de todos nosotros… [joyful, booming] ¡feliz Navidad, familia! [laughs warmly]",
+  "ensayo-estima": "[friendly, clear, teacher-like] Una de práctica. [curious] Aquí se adivina una cantidad: [instructive] muevan la barra del celular y envíen su número. [playful] Gana quien más se acerque.",
+  "ensayo-pulso": "[friendly, clear, teacher-like] Una de práctica. [building excitement] Cuando yo termine, toquen el botón del celular lo más rápido que puedan. [fierce, laughing] ¡Gana el dedo más veloz!",
+  "ensayo-agita": "[friendly, clear, teacher-like] Una de práctica. [instructive] Toquen para activar el sensor y, cuando yo termine, sacudan el celular como una maraca. [laughing, warning] ¡Agárrenlo bien!",
+  "ensayo-sopla": "[friendly, clear, teacher-like] Una de práctica. [instructive] Activen el micrófono y, cuando yo termine, soplen sobre el celular. [playful] Gana quien más tiempo sople.",
+  "ensayo-equilibrio": "[friendly, clear, teacher-like] Una de práctica. [instructive] Activen el sensor e inclinen el celular para llevar la vela dentro del aro… [mischievous] que no se queda quieto.",
+  "ensayo-cara": "[friendly, clear, teacher-like] Una de práctica. [instructive] Activen la cámara y hagan con la cara el gesto que salga en el celular. [laughing, teasing] ¡Sin pena!"
+}

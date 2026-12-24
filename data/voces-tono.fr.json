@@ -1,0 +1,93 @@
+{
+  "intro-01": "[clears throat] Hum hum ! [confused, sleepy] C’est déjà Noël ?… [shouting, overjoyed] C’EST NOËL !",
+  "intro-02": "[warm, theatrical, veteran showman] Chère famille ! [booming, excited] C’est l’heure de jouer !",
+  "prologo": "[gasps, horrified] Oh là là ! [indignant, theatrical] Juanito a éteint notre étoile ! [rallying, heroic, loud] Il faut traverser le village pour la rallumer !",
+  "bienvenida": "[warm, booming, veteran radio host] Bienvenue, mes amis ! [playful, hurried] Sortez votre carte et scannez-la, ça va commencer.",
+  "espera-1": "[smug, relaxed, singsong] Moi, je suis là, magnifique, j’attends… [chuckles] sans me presser.",
+  "espera-2": "[nosy, teasing] Qui manque ? [mock outrage, laughs] Ne me dites pas qu’il est encore en cuisine !",
+  "espera-3": "[conspiratorial, mischievous] Attention… [amused] le dernier arrivé fait la vaisselle du réveillon. [chuckles]",
+  "avatar-pendiente": "[friendly, instructive] Regardez votre téléphone et choisissez votre personnage. [vain, teasing, chuckles] Le plus beau est déjà pris !",
+  "falta-uno": "[excited, teasing] Il n’en manque plus qu’un ! [knowing, amused] Dans chaque famille, il y a un retardataire.",
+  "todos": "[overjoyed, booming] Cette fois, la famille est au complet ! [warm, inviting] Quand vous voulez, on démarre.",
+  "reglas-1": "[warm, theatrical, veteran showman] Mes amis, c’est tout simple : [clear, storytelling] le premier qui amène sa bougie jusqu’à la place rallume l’étoile… [booming, excited] et gagne !",
+  "reglas-2": "[quick, sharp, confident] À chaque manche, un mini-jeu sur le téléphone. [playful, tempting] Les trois meilleurs gagnent des cases en cadeau pour leur dé.",
+  "reglas-3": "[hyped football commentator] Ensuite, tout le monde lance le dé ! [excited, rising] Sur une échelle, on monte. [wincing, laughing, falling pitch] Sur un toboggan… on redescend !",
+  "reglas-4": "[conspiratorial, mischievous] Et méfiez-vous de Juanito… et de mes surprises : [amused, warning, chuckles] ici, personne n’est sûr de rester premier.",
+  "ensayo-trivia": "[friendly, clear, teacher-like] D’abord, un tour pour s’entraîner. [instructive] Lisez la question et touchez la réponse sur le téléphone. [relaxed, playful] Pas de panique : on attend tout le monde.",
+  "ensayo-memoria": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [instructive, slow] L’écran montre des couleurs ; quand c’est fini, [playful] refaites-les sur le téléphone, dans le même ordre.",
+  "ensayo-observa": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [mysterious, slow] À l’écran, tous les dessins bougent… sauf un. [quick, playful] Trouvez-le et touchez-le sur le téléphone.",
+  "ensayo-ppt": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [rhythmic] Choisissez pierre, feuille ou ciseaux sur le téléphone. [competitive, sassy] Un point pour chaque adversaire battu.",
+  "ensayo-estima": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [curious] Ici, on devine un nombre : [instructive] déplacez le curseur et envoyez votre réponse. [playful] Le plus proche gagne.",
+  "ensayo-pulso": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [building excitement] Quand j’ai fini, touchez le bouton le plus vite possible. [fierce, laughing] Le doigt le plus rapide gagne !",
+  "listos": "[cheerful, quick] C’était pour s’entraîner ! [inviting] Quand vous êtes prêts, touchez le bouton… [dramatic, teasing] et cette fois, c’est pour de vrai.",
+  "apura": "[urgent, bossy, fast] Le temps file ! [impatient, sassy] Répondez maintenant, pas demain !",
+  "gana-empate": "[surprised, euphoric] Égalité ! [warm, solemn, then laughing] Dans cette famille, même la gloire se partage.",
+  "trivia-nadie": "[deadpan, disbelief] Personne ? [incredulous, laughing] Sérieusement ? [sassy] Pas de points, pas de bonus.",
+  "empate-prueba": "[surprised] Égalité ! [shrugging, playful] Tant pis : on partage le bonus.",
+  "dados-1": "[over the top football commentator, shouting] On lance le dé ! [fast, hyped] Un doigt sur le téléphone !",
+  "dados-2": "[hyped sports commentator, rising] Les dés sont en l’air ! [fast, urgent] Qui ne touche pas n’avance pas !",
+  "dados-3": "[excited commentator, rhythmic] C’est l’heure des dés ! [dramatic, drawn out] Que la chance tourne !",
+  "atajo": "[football commentator, ecstatic, shouting] Une échelle ! [amazed, fast] Ça grimpe à toute vitesse !",
+  "rodadero": "[commentator, wincing] Aïe, le toboggan ! [laughing, drawn out, falling pitch] Et ça redescend !",
+  "reflejo": "[whispering, suspenseful] Attention, celui-ci est un jeu de réflexes… [slow, mischievous] Touchez le téléphone seulement quand je crie.",
+  "mis-aguinaldos": "[shouting, very loud, explosive] JOYEUX NOËL !",
+  "zancadilla": "[gleeful, gossipy] Le croche-pied ! [fake sweet, mischievous] En toute amitié… à qui le faites-vous ?",
+  "sino": "[excited, game show host] Ni oui ni non ! [teasing, slow] Répondez sans dire oui ni non… [chuckles] si vous y arrivez.",
+  "villano-atras": "[panicking, football commentator] Aïe aïe aïe ! [shouting, scandalized] Juanito a soufflé la bougie du premier ! [dramatic] En arrière !",
+  "villano-adelante": "[stunned, breathless commentator] Je n’y crois pas ! [shouting, amazed] Juanito a foncé sur le dernier… [laughs] et l’a envoyé en avant !",
+  "final-juanito": "[surprised, delighted] Regardez qui revient ! [tender, amused] Juanito demande pardon… [laughing, warm] et il apporte même un cadeau !",
+  "final-fiesta": "[booming, overjoyed, veteran showman] Et maintenant, mes amis : [shouting, euphoric] que la fête commence ! [cheering]",
+  "final-cierre": "[warm, heartfelt, slow] De notre part à tous… [joyful, booming] joyeux Noël à toute la famille ! [laughs warmly]",
+  "llegada": [
+    "[excited, veteran sports announcer] {nombre} est là ! [cheering] Quelle joie !",
+    "[surprised, delighted] {nombre} est là ! [laughs] Il était temps !",
+    "[booming, theatrical] {nombre} est là ! [excited] On l’applaudit !",
+    "[warm, grandfatherly] {nombre} est là ! [playful] Entrez, entrez, faites comme chez vous !"
+  ],
+  "ronda": {
+    "ultima": "[dramatic, loud] Dernière manche !",
+    "trivia": [
+      "[quick, sharp, energetic] Attention, celle-ci, il faut la savoir ! [clear, curious] {texto}",
+      "[teasing, playful] Voyons qui a bien suivi les fêtes… [clear] {texto}",
+      "[confident, cheeky] Celle-là, même mamie la connaît. [clear, curious] {texto}"
+    ],
+    "memoria": [
+      "[energetic, sharp] Mémoire ! [focused, slow] Regardez bien les couleurs… [playful] et refaites-les à l’identique.",
+      "[mischievous] Encore la mémoire, et cette fois c’est plus long. [fast, teasing] Ne clignez pas des yeux !",
+      "[dramatic, daring] Mémoire, encore… [slow, wicked] et c’est la plus longue de la soirée. [fast] Concentrez-vous !"
+    ],
+    "observa": [
+      "[mysterious, intense] Œil de lynx ! [slow, curious] Tout bouge… sauf un. [excited] Trouvez-le !",
+      "[sly, playful] Œil de lynx, encore une fois. [whispering, teasing] Celui qui cligne des yeux… a perdu.",
+      "[intense, hushed] Œil de lynx, pour la dernière fois. [slow] Un seul reste immobile… [excited] cherchez-le !"
+    ],
+    "ppt": [
+      "[fierce, excited] Duel ! [fast, rhythmic] Pierre, feuille, ciseaux : trois manches, tous contre tous. [sassy, laughing] Et on ne pleure pas !",
+      "[fierce, gleeful] La revanche ! [fast, rhythmic] Pierre, feuille, ciseaux, trois manches de plus. [sassy] On va voir qui a retenu la leçon."
+    ],
+    "estima": [
+      "[curious, playful] À vue de nez ! Personne ne le sait, alors devinez. [clear, slow] {texto}",
+      "[teasing, daring] Encore une à vue de nez… et celle-ci est pour ceux qui ont bonne mémoire. [clear] {texto}"
+    ],
+    "pulso": [
+      "[fierce, hyped] Bras de fer ! [fast, urgent] Les doigts sur le bouton… [shouting] et on tape sans s’arrêter !",
+      "[gleeful, competitive] La revanche du bras de fer ! [fast] Échauffez ce doigt… [shouting] partez !"
+    ],
+    "agita": [
+      "[hyped, gleeful] Secouez le cadeau ! [fast] Tenez bien le téléphone… [shouting] et on secoue !"
+    ],
+    "sopla": [
+      "[playful, breathy] Soufflez sur la bougie ! [slow, teasing] Prenez votre souffle… [shouting] et soufflez sans arrêt !"
+    ],
+    "equilibrio": [
+      "[focused, hushed] Équilibre. [slow, careful] Gardez la bougie dans le cercle… [mischievous] et ne la laissez pas filer."
+    ],
+    "cara": [
+      "[gleeful, laughing] Fais la tête ! [fast, teasing] Cinq grimaces, l’une après l’autre. [sassy] Celui qui rit perd du temps !"
+    ]
+  },
+  "ensayo-agita": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [instructive] Touchez pour activer le capteur et, quand j’ai fini, secouez le téléphone comme une maraca. [laughing, warning] Tenez-le bien !",
+  "ensayo-sopla": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [instructive] Activez le micro et, quand j’ai fini, soufflez sur le téléphone. [playful] Celui qui souffle le plus longtemps gagne.",
+  "ensayo-equilibrio": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [instructive] Activez le capteur et penchez le téléphone pour garder la bougie dans le cercle… [mischievous] qui ne tient pas en place.",
+  "ensayo-cara": "[friendly, clear, teacher-like] Un tour pour s’entraîner. [instructive] Activez la caméra et faites la grimace affichée sur le téléphone. [laughing, teasing] On n’a pas honte !"
+}

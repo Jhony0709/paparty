@@ -1,34 +1,494 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { casilla, clasificacion, pruebaActual } from '@/lib/partida/motor'
+import { COLORES_MEMORIA, LADO_REJILLA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, esDeMarcador } from '@/lib/partida/preguntas'
+import { META, tramoDe } from '@/lib/partida/tablero'
+import { abrirCanal, type Canal } from '@/lib/sala/canal'
+import type { Estado } from '@/lib/sala/mensajes'
+import { FICHAS, rutaFicha } from '@/components/partida/piezas'
+import { mantenerDespierta } from '@/lib/util/despierta'
+import { tr } from '@/lib/textos'
+import { Agita, Cara, Equilibrio, liberarSensores, Sopla } from './sensores'
 
-export function ElegirAvatar({ nombre }: { nombre: string }) {
-  const [avatar, setAvatar] = useState<number | null>(null)
+// La tele repite su estado cada 8 s: si pasa más de esto sin oírla, el celular vuelve a anunciarse
+const SIN_TELE = 20000
 
-  if (avatar) {
-    return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-6 text-center">
-        <p className="text-3xl font-bold">Listo, {nombre}.</p>
-        <p className="text-xl opacity-80">Mira la tele: ya estás en la sala de espera.</p>
-      </main>
-    )
-  }
+const OPCION =
+  'rounded-2xl border-4 border-crema px-4 py-5 font-titulo text-2xl transition-transform duration-150 active:scale-[0.97]'
 
+const MANO: Record<string, string> = { piedra: '✊', papel: '✋', tijera: '✌️' }
+const MIRA = <p className="text-xl opacity-80">{tr(tr('Mira la tele 👀'))}</p>
+
+/** Hora de la tele vista desde el celular. `desfase` = reloj del celular − reloj de la tele */
+function useHoraTele(desfase: number) {
+  const [ahora, setAhora] = useState(() => Date.now() - desfase)
+  useEffect(() => {
+    const id = setInterval(() => setAhora(Date.now() - desfase), 100)
+    return () => clearInterval(id)
+  }, [desfase])
+  return ahora
+}
+
+/** A ojo: una barra para elegir la cantidad y un botón para enviarla */
+function Estima({ min, max, unidad, enviar }: { min: number; max: number; unidad?: string; enviar: (a: string) => void }) {
+  const [valor, setValor] = useState(Math.round((min + max) / 2))
+  const mover = (n: number) => setValor((v) => Math.min(max, Math.max(min, v + n)))
+  const paso = Math.max(1, Math.round((max - min) / 100))
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 p-6 text-center">
-      <p className="text-3xl font-bold">Hola, {nombre}</p>
-      <p className="text-xl opacity-80">Elige tu avatar: mira los tres en la tele.</p>
-      <div className="grid w-full max-w-md grid-cols-3 gap-4">
-        {[1, 2, 3].map((n) => (
-          <button
-            key={n}
-            onClick={() => setAvatar(n)}
-            className="aspect-square rounded-3xl bg-acento text-6xl font-bold text-crema active:scale-95"
-          >
-            {n}
+    <>
+      <p className="font-titulo text-7xl text-oro">{valor}</p>
+      {unidad && <p className="-mt-4 text-xl opacity-80">{unidad}</p>}
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={valor}
+        onChange={(e) => setValor(Number(e.target.value))}
+        aria-label={tr('Cantidad')}
+        className="h-12 w-full max-w-md touch-pan-x accent-[var(--color-oro)]"
+      />
+      <div className="flex w-full max-w-md justify-between gap-3">
+        {[-paso * 5, -1, 1, paso * 5].map((n) => (
+          <button key={n} onClick={() => mover(n)} className="flex-1 rounded-2xl border-2 border-crema/60 py-3 font-titulo text-xl active:scale-95">
+            {n > 0 ? `+${n}` : n}
           </button>
         ))}
       </div>
+      <button onClick={() => enviar(String(valor))} className={`${OPCION} w-full max-w-md bg-acento`}>
+        {tr('Enviar {n}', { n: valor })}
+      </button>
+    </>
+  )
+}
+
+/** Pulso: un botón enorme. Cuenta los toques aquí y manda el total cada poco, y una última vez al acabar */
+function Pulso({ abierto, cerrado, enviar }: { abierto: boolean; cerrado: boolean; enviar: (n: number) => void }) {
+  const [n, setN] = useState(0)
+  const cuenta = useRef(0)
+  const mandado = useRef(0)
+  const manda = useRef(enviar)
+  manda.current = enviar
+  useEffect(() => {
+    const soltar = () => {
+      if (cuenta.current === mandado.current) return
+      mandado.current = cuenta.current
+      manda.current(cuenta.current)
+    }
+    const id = setInterval(soltar, 400)
+    return () => {
+      clearInterval(id)
+      soltar()
+    }
+  }, [])
+  return (
+    <>
+      <button
+        disabled={!abierto || cerrado}
+        onPointerDown={() => setN(++cuenta.current)}
+        className="flex aspect-square w-full max-w-xs touch-manipulation select-none flex-col items-center justify-center rounded-full border-8 border-crema bg-acento font-titulo text-5xl transition-transform duration-75 active:scale-90 disabled:opacity-50"
+      >
+        <span className="text-8xl">{n}</span>
+        {cerrado ? tr('¡Tiempo!') : abierto ? tr('¡Dale!') : tr('Espera…')}
+      </button>
+      <p className="text-xl opacity-80">{abierto ? tr('Toca sin parar hasta que se acabe el tiempo.') : tr('Empieza cuando terminen de explicar.')}</p>
+    </>
+  )
+}
+
+/** Cuatro colores para repetir la secuencia. Se tocan tantos como tenga, acierte o no, y entonces se envía */
+function Memoria({ secuencia, enviar }: { secuencia: number[]; enviar: (a: string) => void }) {
+  const [entrada, setEntrada] = useState('')
+  const tocar = (i: number) => {
+    if (entrada.length >= secuencia.length) return
+    const nueva = entrada + i
+    setEntrada(nueva)
+    if (nueva.length === secuencia.length) enviar(nueva)
+  }
+  return (
+    <>
+      <div className="grid w-full max-w-sm grid-cols-2 gap-3">
+        {COLORES_MEMORIA.map((color, i) => (
+          <button
+            key={color}
+            aria-label={`Color ${i + 1}`}
+            onPointerDown={() => tocar(i)}
+            className="aspect-[4/3] touch-manipulation rounded-3xl border-4 border-crema transition-transform duration-75 active:scale-95"
+            style={{ background: color }}
+          />
+        ))}
+      </div>
+      {/* Lo que lleva tocado, sin decir si va bien: eso se ve al final en la tele */}
+      <div className="flex gap-2">
+        {secuencia.map((_, n) => (
+          <span
+            key={n}
+            className="h-6 w-6 rounded-full border-2 border-crema"
+            style={{ background: entrada[n] === undefined ? 'transparent' : COLORES_MEMORIA[Number(entrada[n])] }}
+          />
+        ))}
+      </div>
+      <p className="text-xl opacity-80">
+        {tr('Toca {n} colores: llevas {m}', { n: secuencia.length, m: entrada.length })}
+      </p>
+    </>
+  )
+}
+
+export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: string }) {
+  const [estado, setEstado] = useState<Estado | null>(null)
+  const canal = useRef<Canal | null>(null)
+  const [desfase, setDesfase] = useState(0)
+  const [conectado, setConectado] = useState(true)
+  const [oyeTele, setOyeTele] = useState(true)
+  // Lo que este celular mandó y la tele aún no confirmó; se reenvía hasta verlo en el estado
+  const [pendiente, setPendiente] = useState<{ tipo: 'voto' | 'avatar' | 'tirar'; valor: string; ronda: string } | null>(null)
+  const ultimo = useRef(0)
+  const actual = useRef<Estado | null>(null)
+
+  useEffect(() => {
+    const llegar = () => c.enviar({ tipo: 'llegada', codigo })
+    const c = abrirCanal(
+      (m) => {
+        if (m.tipo !== 'estado') return
+        ultimo.current = Date.now()
+        actual.current = m.estado
+        setOyeTele(true)
+        setEstado(m.estado)
+        if (m.ahora) setDesfase(Date.now() - m.ahora)
+      },
+      (si) => {
+        setConectado(si)
+        if (si) llegar()
+      },
+    )
+    canal.current = c
+    // Mientras la tele no lo tenga en su lista (o lo dé por ausente), o si lleva rato sin oírla, el celular se anuncia.
+    // Si ya está dentro, basta un latido corto para que la tele sepa que sigue conectado
+    let vuelta = 0
+    const id = setInterval(() => {
+      const e = actual.current
+      const enLista = e?.jugadores.some((j) => j.codigo === codigo) && !e.ausentes.includes(codigo)
+      const callada = Date.now() - ultimo.current > SIN_TELE
+      if (callada && ultimo.current) setOyeTele(false)
+      if (!enLista || callada) llegar()
+      else if (++vuelta % 2 === 0) c.enviar({ tipo: 'aqui', codigo })
+    }, 2500)
+    // Al cerrar la pestaña avisa, para salir de la lista al momento
+    const alSalir = () => c.enviar({ tipo: 'salida', codigo })
+    window.addEventListener('pagehide', alSalir)
+    // Al desbloquear el celular pide el estado al momento: pudo perderse cambios con la pantalla apagada
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') llegar()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => {
+      clearInterval(id)
+      window.removeEventListener('pagehide', alSalir)
+      document.removeEventListener('visibilitychange', alVolver)
+      c.cerrar()
+    }
+  }, [codigo])
+
+  const mensaje = (tipo: 'voto' | 'avatar' | 'tirar', valor: string) =>
+    tipo === 'voto'
+      ? ({ tipo, codigo, a: valor } as const)
+      : tipo === 'tirar'
+        ? ({ tipo, codigo } as const)
+        : ({ tipo, codigo, avatar: Number(valor) } as const)
+  const ronda = estado ? `${estado.fase}-${estado.pregunta}-${estado.subronda}-${estado.ensayo}` : ''
+  const confirmado =
+    !pendiente ||
+    pendiente.ronda !== ronda ||
+    (pendiente.tipo === 'voto'
+      ? Boolean(estado?.votos[codigo])
+      : pendiente.tipo === 'tirar'
+        ? Boolean(estado?.dados[codigo])
+        : Boolean(estado?.jugadores.find((j) => j.codigo === codigo)?.avatar))
+
+  useEffect(() => {
+    if (!pendiente || confirmado) return
+    const id = setInterval(() => canal.current?.enviar(mensaje(pendiente.tipo, pendiente.valor)), 2000)
+    return () => clearInterval(id)
+  }, [pendiente, confirmado, codigo])
+
+  const mandar = (tipo: 'voto' | 'avatar' | 'tirar', valor = '') => {
+    void mantenerDespierta()
+    setPendiente({ tipo, valor, ronda })
+    canal.current?.enviar(mensaje(tipo, valor))
+  }
+  const esperando = Boolean(pendiente && !confirmado)
+
+  const yo = estado?.jugadores.find((j) => j.codigo === codigo)
+  const miVoto = estado?.votos[codigo]
+  const ronda0 = PROGRAMA[estado?.pregunta ?? 0]
+  // Micrófono y cámara solo quedan encendidos entre la práctica y la ronda de verdad del mismo juego
+  const conSensor = estado && (estado.fase === 'pregunta' || estado.fase === 'listos') ? `${estado.pregunta}` : ''
+  useEffect(() => {
+    if (!conSensor) return
+    return liberarSensores
+  }, [conSensor])
+  const prueba = estado && ronda0 ? pruebaActual(estado) : ronda0
+  const gano = estado?.ganados[codigo] ?? 0
+  const tele = useHoraTele(desfase)
+  const sorpresa = ronda0?.sorpresa
+  const abierto = Boolean(estado?.inicio != null && tele >= estado.inicio)
+  const miCasilla = estado ? casilla(estado, codigo) : 0
+  const puesto = estado ? clasificacion(estado).findIndex((j) => j.codigo === codigo) + 1 : 0
+
+  return (
+    <main
+      className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-noche p-6 text-center"
+      onPointerDown={() => void mantenerDespierta()}
+    >
+      {estado && (!conectado || !oyeTele) && (
+        <p className="absolute inset-x-4 top-4 rounded-full bg-acento px-4 py-2 text-base font-semibold">
+          {conectado ? tr('No se oye la tele… esperando') : tr('Sin conexión… reconectando')}
+        </p>
+      )}
+      {(!estado || !yo) && (
+        <>
+          <p className="font-titulo text-4xl">{tr('Hola, {nombre}', { nombre })}</p>
+          <p className="text-xl opacity-80">{tr('Buscando la tele…')}</p>
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'sala' && (
+        <>
+          <p className="font-titulo text-4xl">{tr('Hola, {nombre}', { nombre })}</p>
+          {yo.avatar ? (
+            <p className="text-xl opacity-80">{tr('Listo. Ya estás en la sala de espera.')}</p>
+          ) : esperando ? (
+            <p className="text-xl opacity-80">{tr(tr('Enviando…'))}</p>
+          ) : (
+            <>
+              <p className="text-xl opacity-80">{tr('Elige tu personaje.')}</p>
+              <div className="grid w-full max-w-md grid-cols-3 gap-3">
+                {FICHAS.map((n) => {
+                  // Cada personaje es de un solo jugador mientras queden libres
+                  const ocupado = estado.jugadores.some((j) => j.avatar === n && j.codigo !== codigo)
+                  const quedan = FICHAS.some((f) => !estado.jugadores.some((j) => j.avatar === f))
+                  return (
+                    <button
+                      key={n}
+                      disabled={ocupado && quedan}
+                      onClick={() => mandar('avatar', String(n))}
+                      className="aspect-square overflow-hidden rounded-full border-4 border-crema bg-crema transition-transform duration-150 active:scale-[0.97] disabled:opacity-30"
+                    >
+                      <img src={rutaFicha(n)} alt={tr('Personaje {n}', { n })} className="h-full w-full object-cover" />
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'reglas' && (
+        <>
+          <p className="font-titulo text-4xl">{tr('Así se juega')}</p>
+          <p className="text-xl opacity-80">{tr('Mira la tele: te están explicando las reglas 👀')}</p>
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'listos' && (
+        <>
+          <p className="rounded-full bg-oro px-4 py-1 font-titulo text-lg text-noche">{tr('Era de práctica: no contaba')}</p>
+          {miVoto ? (
+            <p className="font-titulo text-3xl">{tr('¡Listo! Esperando a los demás…')}</p>
+          ) : (
+            <button
+              disabled={esperando}
+              onClick={() => mandar('voto', 'listo')}
+              className="flex aspect-square w-full max-w-xs touch-manipulation flex-col items-center justify-center rounded-[3rem] border-8 border-crema bg-acento font-titulo text-5xl transition-transform duration-75 active:scale-95"
+            >
+              <span className="text-8xl">👍</span>
+              {esperando ? tr('Enviando…') : tr('¡Listo!')}
+            </button>
+          )}
+          <p className="text-lg opacity-80">{tr('Cuando todos toquen, empieza la de verdad.')}</p>
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'pregunta' && (
+        <>
+          <p className={estado.ensayo ? 'rounded-full bg-oro px-4 py-1 font-titulo text-lg text-noche' : 'text-lg text-oro'}>
+            {estado.ensayo ? tr('Práctica · {juego}', { juego: ROTULO[prueba.tipo] }) : ROTULO[prueba.tipo]}
+          </p>
+          {prueba.tipo === 'trivia' && <p className="font-titulo text-3xl">{prueba.texto}</p>}
+          {prueba.tipo === 'estima' && <p className="font-titulo text-3xl">{prueba.texto}</p>}
+          {esDeMarcador(prueba) ? (
+            (() => {
+              const comun = { abierto, cerrado: Boolean(estado.limite && tele >= estado.limite), enviar: (n: number) => canal.current?.enviar({ tipo: 'toques', codigo, n }) }
+              return prueba.tipo === 'pulso' ? (
+                <Pulso key={ronda} {...comun} />
+              ) : prueba.tipo === 'agita' ? (
+                <Agita key={ronda} {...comun} />
+              ) : prueba.tipo === 'sopla' ? (
+                <Sopla key={ronda} {...comun} />
+              ) : prueba.tipo === 'equilibrio' ? (
+                <Equilibrio key={ronda} {...comun} />
+              ) : (
+                <Cara key={ronda} {...comun} gestos={estado.secuencia} limite={(estado.limite ?? 0) + desfase} />
+              )
+            })()
+          ) : miVoto ? (
+            <p className="text-xl opacity-80">{tr('Enviado. Mira la tele 👀')}</p>
+          ) : esperando ? (
+            <p className="text-xl opacity-80">{tr(tr('Enviando…'))}</p>
+          ) : !abierto ? (
+            <p className="font-titulo text-3xl">{prueba.tipo === 'memoria' ? tr('Memoriza los colores en la tele 👀') : tr('Escucha la explicación en la tele 👀')}</p>
+          ) : prueba.tipo === 'trivia' ? (
+            <div className="grid w-full max-w-md gap-3">
+              {prueba.opciones.map((opcion, i) => (
+                <button key={opcion} onClick={() => mandar('voto', String(i))} className={`${OPCION} bg-crema text-left text-noche`}>
+                  <span className="mr-3 text-oro [-webkit-text-stroke:1px_var(--color-noche)]">{'ABCD'[i]}</span>
+                  {opcion}
+                </button>
+              ))}
+            </div>
+          ) : prueba.tipo === 'memoria' ? (
+            <Memoria key={ronda} secuencia={estado.secuencia} enviar={(a) => mandar('voto', a)} />
+          ) : prueba.tipo === 'estima' ? (
+            <Estima key={ronda} min={prueba.min} max={prueba.max} unidad={prueba.unidad} enviar={(a) => mandar('voto', a)} />
+          ) : prueba.tipo === 'observa' ? (
+            <>
+              <p className="font-titulo text-2xl">{tr('¿Cuál NO se mueve en la tele?')}</p>
+              <div className="grid w-full max-w-sm gap-2" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
+                {estado.rejilla.map((emoji, i) => (
+                  <button
+                    key={i}
+                    onClick={() => mandar('voto', String(i))}
+                    className="aspect-square rounded-2xl border-2 border-crema/60 bg-crema/10 text-4xl transition-transform duration-75 active:scale-90"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="font-titulo text-2xl">
+                {tr('Ronda {n} de {m}', { n: estado.subronda + 1, m: SUBRONDAS_PPT })}
+              </p>
+              <div className="grid w-full max-w-md grid-cols-3 gap-3">
+                {MANOS.map((mano) => (
+                  <button
+                    key={mano}
+                    aria-label={mano}
+                    onClick={() => mandar('voto', mano)}
+                    className="aspect-square rounded-3xl border-4 border-crema bg-crema/10 text-6xl transition-transform duration-75 active:scale-90"
+                  >
+                    {MANO[mano]}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'revelacion' && (
+        <>
+          <p className="text-lg text-oro">{ROTULO[prueba.tipo]}</p>
+          <p className="font-titulo text-5xl">{tr('{n} puntos', { n: gano })}</p>
+          <p className="text-2xl">
+            {estado.bonos[codigo] ? tr('¡Bono de +{n} casillas para tu dado! 🎲', { n: estado.bonos[codigo] }) : tr('Esta vez sin bono. ¡A confiar en el dado!')}
+          </p>
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'dados' && (
+        <>
+          {estado.dados[codigo] ? (
+            <>
+              <p className="font-titulo text-8xl text-oro">{estado.dados[codigo]}</p>
+              <p className="text-2xl">{estado.bonos[codigo] ? tr('más {n} de bono', { n: estado.bonos[codigo] }) : tr('Mira la tele 👀')}</p>
+            </>
+          ) : (
+            <button
+              disabled={esperando}
+              onClick={() => mandar('tirar')}
+              className="flex aspect-square w-full max-w-xs touch-manipulation flex-col items-center justify-center rounded-[3rem] border-8 border-crema bg-acento font-titulo text-4xl transition-transform duration-75 active:scale-95"
+            >
+              <span className="text-8xl">🎲</span>
+              {esperando ? tr('Rodando…') : tr('Tirar el dado')}
+            </button>
+          )}
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'camino' && (
+        <>
+          {MIRA}
+          <p className="font-titulo text-3xl">
+            {tr('Vas por {tramo}: casilla {n} de {m}', { tramo: tramoDe(miCasilla).toLowerCase(), n: miCasilla, m: META })}
+          </p>
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'sorpresa' && sorpresa && (
+        <>
+          <p className="font-titulo text-4xl text-oro">{NOMBRE_SORPRESA[sorpresa.tipo]}</p>
+          {miVoto ? (
+            <p className="text-xl opacity-80">{miVoto === 'antes' ? tr('¡Te adelantaste! 🙈') : tr('Listo. Mira la tele 👀')}</p>
+          ) : esperando ? (
+            <p className="text-xl opacity-80">{tr(tr('Enviando…'))}</p>
+          ) : sorpresa.tipo === 'reflejo' ? (
+            <button
+              onPointerDown={() => mandar('voto', 'ya')}
+              className={`flex aspect-square w-full max-w-xs touch-manipulation items-center justify-center rounded-full border-8 border-crema font-titulo text-4xl transition-colors ${
+                abierto ? 'bg-acento' : 'bg-crema/15'
+              }`}
+            >
+              {abierto ? tr('¡YA!') : tr('Espera la señal…')}
+            </button>
+          ) : sorpresa.tipo === 'zancadilla' ? (
+            <>
+              <p className="text-xl opacity-80">{tr('¿A quién le metes el pie?')}</p>
+              <div className="grid w-full max-w-md grid-cols-2 gap-3">
+                {estado.jugadores
+                  .filter((j) => j.codigo !== codigo)
+                  .map((j) => (
+                    <button key={j.codigo} onClick={() => mandar('voto', j.codigo)} className={`${OPCION} bg-crema text-noche`}>
+                      {j.nombre}
+                    </button>
+                  ))}
+              </div>
+            </>
+          ) : sorpresa.tipo === 'sino' ? (
+            <>
+              <p className="font-titulo text-3xl">{sorpresa.texto}</p>
+              <div className="grid w-full max-w-md gap-3">
+                {(
+                  [
+                    ['si', tr('Sí')],
+                    ['no', tr('No')],
+                    ['ni', tr('Ajá 😏')],
+                  ] as const
+                ).map(([a, texto]) => (
+                  <button key={a} onClick={() => mandar('voto', a)} className={`${OPCION} bg-crema text-noche`}>
+                    {texto}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            MIRA
+          )}
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'fin' && (
+        <>
+          <p className="text-xl opacity-80">{tr('Resultado final')}</p>
+          <p className="font-titulo text-7xl text-oro">{puesto}º</p>
+          <p className="text-2xl">
+            {miCasilla >= META ? tr('¡Llegaste a la plaza! ⭐') : tr('Te quedaste en {tramo}, casilla {n}', { tramo: tramoDe(miCasilla).toLowerCase(), n: miCasilla })}
+          </p>
+        </>
+      )}
     </main>
   )
 }

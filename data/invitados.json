@@ -1,3 +1,10 @@
 [
-  { "nombre": "Invitado de ejemplo", "codigo": "" }
+  {
+    "nombre": "Jhonny",
+    "codigo": "1234"
+  },
+  {
+    "nombre": "Céline",
+    "codigo": "5678"
+  }
 ]

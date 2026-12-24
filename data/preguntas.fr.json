@@ -1,0 +1,117 @@
+[
+  {
+    "tipo": "memoria",
+    "texto": "Mémoire : refaites les couleurs",
+    "pasos": 4,
+    "sorpresa": {
+      "tipo": "villano-adelante"
+    }
+  },
+  {
+    "tipo": "trivia",
+    "texto": "Quel jour commence traditionnellement le calendrier de l’Avent ?",
+    "opciones": [
+      "Le 1er décembre",
+      "Le 6 décembre",
+      "Le 24 novembre",
+      "Le 15 décembre"
+    ],
+    "correcta": 0,
+    "sorpresa": {
+      "tipo": "villano-atras"
+    }
+  },
+  {
+    "tipo": "agita",
+    "texto": "Secouez le cadeau ! Agitez le téléphone",
+    "segundos": 10,
+    "sorpresa": {
+      "tipo": "reflejo"
+    }
+  },
+  {
+    "tipo": "observa",
+    "texto": "Œil de lynx : lequel ne bouge pas ?",
+    "sorpresa": {
+      "tipo": "sino",
+      "texto": "Vous reprendrez bien une part de bûche ?"
+    }
+  },
+  {
+    "tipo": "estima",
+    "texto": "Combien de rennes tirent le traîneau du Père Noël, en comptant Rudolphe ?",
+    "min": 1,
+    "max": 20,
+    "correcta": 9,
+    "unidad": "rennes",
+    "sorpresa": {
+      "tipo": "zancadilla"
+    }
+  },
+  {
+    "tipo": "sopla",
+    "texto": "Soufflez sur la bougie ! Ravivez la flamme",
+    "segundos": 12,
+    "sorpresa": {
+      "tipo": "villano-adelante"
+    }
+  },
+  {
+    "tipo": "ppt",
+    "texto": "Pierre, feuille, ciseaux",
+    "sorpresa": {
+      "tipo": "villano-atras"
+    }
+  },
+  {
+    "tipo": "trivia",
+    "texto": "Quel dessert termine traditionnellement le repas de Noël en France ?",
+    "opciones": [
+      "La bûche",
+      "La galette des rois",
+      "Les crêpes",
+      "La tarte Tatin"
+    ],
+    "correcta": 0,
+    "sorpresa": {
+      "tipo": "reflejo"
+    }
+  },
+  {
+    "tipo": "equilibrio",
+    "texto": "Équilibre : la bougie dans le cercle",
+    "segundos": 15,
+    "sorpresa": {
+      "tipo": "sino",
+      "texto": "Vous avez déjà ouvert un cadeau en cachette ?"
+    }
+  },
+  {
+    "tipo": "pulso",
+    "texto": "Bras de fer ! Touchez le bouton sans arrêt",
+    "segundos": 10,
+    "sorpresa": {
+      "tipo": "zancadilla"
+    }
+  },
+  {
+    "tipo": "cara",
+    "texto": "Fais la tête : faites les grimaces",
+    "caras": 5,
+    "segundos": 30,
+    "sorpresa": {
+      "tipo": "villano-atras"
+    }
+  },
+  {
+    "tipo": "trivia",
+    "texto": "Lequel de ces plats n’est PAS typique d’un réveillon français ?",
+    "opciones": [
+      "Le foie gras",
+      "Les huîtres",
+      "Les marrons",
+      "Les sushis"
+    ],
+    "correcta": 3
+  }
+]

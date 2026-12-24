@@ -1,0 +1,90 @@
+import programaFr from '../../data/preguntas.fr.json'
+import programaCo from '../../data/preguntas.json'
+import { elige } from '../edicion'
+import { tr } from '../textos'
+
+const programa = elige<unknown>(programaCo, programaFr)
+
+/** Lo que pasa en el camino después de mover: Juanito, el reno villano, hace de las suyas o el presentador grita un aguinaldo */
+export type Sorpresa =
+  | { tipo: 'villano-atras' | 'villano-adelante' | 'reflejo' | 'zancadilla' }
+  | { tipo: 'sino'; texto: string }
+
+/** El minijuego de una ronda. Todos se juegan desde el celular */
+export type Prueba = (
+  | { tipo: 'trivia'; texto: string; opciones: string[]; correcta: number }
+  | { tipo: 'memoria'; texto: string; pasos: number }
+  | { tipo: 'observa'; texto: string }
+  | { tipo: 'ppt'; texto: string }
+  /** A ojo: adivinar una cantidad; gana quien más se acerca */
+  | { tipo: 'estima'; texto: string; min: number; max: number; correcta: number; unidad?: string }
+  /** Pulso: tocar el botón lo más rápido posible durante `segundos` */
+  | { tipo: 'pulso'; texto: string; segundos?: number }
+  /** Agita el regalo: sacudir el celular (sensor de movimiento) */
+  | { tipo: 'agita'; texto: string; segundos?: number }
+  /** Sopla la velita: soplar sobre el micrófono */
+  | { tipo: 'sopla'; texto: string; segundos?: number }
+  /** Equilibrio: inclinar el celular para mantener una bola dentro de un aro que se mueve */
+  | { tipo: 'equilibrio'; texto: string; segundos?: number }
+  /** Pon la cara: hacer ante la cámara las `caras` gestos que pide la tele */
+  | { tipo: 'cara'; texto: string; caras: number; segundos?: number }
+) & { sorpresa?: Sorpresa }
+
+export const PROGRAMA = programa as Prueba[]
+
+/** La primera vez que sale cada tipo de minijuego se juega antes una de práctica, que no puntúa */
+export const ENSAYO: { [T in Prueba['tipo']]: Extract<Prueba, { tipo: T }> } = {
+  trivia: { tipo: 'trivia', texto: tr('¿Cuántos días dura la Novena de Aguinaldos?'), opciones: [tr('Nueve'), tr('Siete'), tr('Doce'), tr('Tres')], correcta: 0 },
+  memoria: { tipo: 'memoria', texto: tr('Memoria: repitan los colores'), pasos: 3 },
+  observa: { tipo: 'observa', texto: tr('Ojo de águila: ¿cuál no se mueve?') },
+  ppt: { tipo: 'ppt', texto: tr('Piedra, papel o tijera') },
+  estima: { tipo: 'estima', texto: tr('¿Cuántos días tiene diciembre?'), min: 20, max: 40, correcta: 31, unidad: tr('días') },
+  pulso: { tipo: 'pulso', texto: tr('¡Pulso! Toquen el botón sin parar'), segundos: 6 },
+  agita: { tipo: 'agita', texto: tr('Agiten el celular como una maraca'), segundos: 6 },
+  sopla: { tipo: 'sopla', texto: tr('Soplen sobre el celular para avivar la llama'), segundos: 7 },
+  equilibrio: { tipo: 'equilibrio', texto: tr('Inclinen el celular: la bola dentro del aro'), segundos: 8 },
+  cara: { tipo: 'cara', texto: tr('Hagan el gesto que pide la tele'), caras: 2, segundos: 20 },
+}
+/** Cuántas reglas se explican antes de empezar */
+export const REGLAS = 4
+
+export const ROTULO: Record<Prueba['tipo'], string> = {
+  trivia: 'Quiz',
+  memoria: tr('Memoria'),
+  observa: tr('Ojo de águila'),
+  ppt: tr('Duelo'),
+  estima: tr('A ojo'),
+  pulso: tr('Pulso'),
+  agita: tr('Agita el regalo'),
+  sopla: tr('Sopla la velita'),
+  equilibrio: tr('Equilibrio'),
+  cara: tr('Pon la cara'),
+}
+export const NOMBRE_SORPRESA: Record<Sorpresa['tipo'], string> = {
+  'villano-atras': tr('¡Juanito anda suelto!'),
+  'villano-adelante': tr('¡Juanito anda suelto!'),
+  reflejo: tr('¡Mis aguinaldos!'),
+  zancadilla: tr('¡La zancadilla!'),
+  sino: tr('¡Al sí y al no!'),
+}
+
+export const COLORES_MEMORIA = ['#d7263d', '#1b998b', '#f4b400', '#2e86de']
+export const EMOJIS = ['🎄', '⭐', '🎁', '🔔', '🕯️', '🍬', '🧦', '❄️', '🦌', '🎅', '🍪', '🎶', '🧣', '☃️', '🎀', '🌟', '🥁', '🍭', '🫏', '🎺']
+export const LADO_REJILLA = 4
+export const MANOS = ['piedra', 'papel', 'tijera'] as const
+export const SUBRONDAS_PPT = 3
+
+/** Gestos de «Pon la cara», en el orden de su índice. El celular los reconoce con la cámara */
+export const GESTOS = [
+  { emoji: '😁', nombre: tr('Sonrisa enorme') },
+  { emoji: '😮', nombre: tr('Boca bien abierta') },
+  { emoji: '😗', nombre: tr('Besito') },
+  { emoji: '😉', nombre: tr('Guiño') },
+  { emoji: '🤨', nombre: tr('Cejas arriba') },
+]
+/** Los minijuegos de marcador: el celular va mandando una cifra y gana la más alta */
+export const DE_MARCADOR = ['pulso', 'agita', 'sopla', 'equilibrio', 'cara'] as const
+export type DeMarcador = (typeof DE_MARCADOR)[number]
+export const esDeMarcador = (p: Prueba): p is Extract<Prueba, { tipo: DeMarcador }> => (DE_MARCADOR as readonly string[]).includes(p.tipo)
+/** Puntos de «Pon la cara»: cada gesto logrado y un extra por segundo que sobre al acabarlos todos */
+export const PUNTOS_GESTO = 100

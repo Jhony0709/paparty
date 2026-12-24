@@ -1,0 +1,434 @@
+import type { Invitado } from '@/lib/invitados'
+import type { Estado } from '@/lib/sala/mensajes'
+import { EMOJIS, ENSAYO, esDeMarcador, GESTOS, LADO_REJILLA, MANOS, PROGRAMA, PUNTOS_GESTO, REGLAS, SUBRONDAS_PPT, type Prueba } from './preguntas'
+import { avanzar, empujar, META, tiempos, type Movimiento } from './tablero'
+
+export const PUNTOS_ACIERTO = 50
+export const PUNTOS_RAPIDEZ = 50
+/** Casillas extra en el dado para el podio del minijuego */
+export const BONOS = [3, 2, 1]
+export const MEMORIA = { antes: 1500, paso: 800 }
+/** Las preguntas del quiz no tienen reloj: se cierran cuando responden todos (o desde la tele) */
+export const SIN_PLAZO = 24 * 3600 * 1000
+/** Respiro tras cada frase de los presentadores antes de seguir */
+const PAUSA = 1200
+/** Cuánto dura en ms el audio de una frase; lo pone la tele para que nada empiece mientras alguien habla */
+export type Dura = (voz: string) => number
+/** Duraciones en ms de cada momento que avanza solo */
+export const MS = {
+  revelacion: 7000,
+  dados: 10000,
+  verDados: 2200,
+  pptPausa: 3500,
+  villano: 5500,
+  reflejo: 4000,
+  zancadilla: 12000,
+  sino: 10000,
+  verSorpresa: 2600,
+}
+
+export const INICIAL: Estado = {
+  fase: 'sala',
+  jugadores: [],
+  pregunta: 0,
+  votos: {},
+  ganados: {},
+  limite: null,
+  inicio: null,
+  prisa: {},
+  ausentes: [],
+  posiciones: {},
+  bonos: {},
+  dados: {},
+  movimientos: [],
+  tras: 'ronda',
+  secuencia: [],
+  rejilla: [],
+  objetivo: -1,
+  subronda: 0,
+  manos: {},
+  toques: {},
+  ensayo: false,
+  ensayados: [],
+  paso: 0,
+}
+
+/** `semilla`: número al azar que pone la tele; con él el motor decide secuencias y dados sin dejar de ser predecible en las pruebas */
+export type Accion =
+  | { tipo: 'llegada'; invitado: Invitado }
+  | { tipo: 'avatar'; codigo: string; avatar: number }
+  | { tipo: 'empezar'; ahora: number; semilla: number }
+  | { tipo: 'votar'; codigo: string; a: string; ahora: number; semilla?: number }
+  /** Desde la tele: cierra el quiz sin esperar a quien falte, o da por listos a todos tras la práctica */
+  | { tipo: 'cerrar'; ahora: number; semilla: number }
+  /** Desde la tele: se salta la explicación de las reglas */
+  | { tipo: 'saltar'; ahora: number; semilla: number }
+  | { tipo: 'tirar'; codigo: string; valor: number; ahora: number; semilla: number }
+  | { tipo: 'toques'; codigo: string; n: number; ahora: number }
+  | { tipo: 'tiempo'; ahora: number; semilla: number }
+  | { tipo: 'reiniciar' }
+  | { tipo: 'vaciar' }
+  | { tipo: 'presencia'; ausentes: string[]; ahora: number; semilla: number }
+
+function azar(semilla: number) {
+  let a = (semilla * 2 ** 32) >>> 0 || 1
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export function recuento(votos: Estado['votos']) {
+  const cuenta: Record<string, number> = {}
+  for (const a of Object.values(votos)) cuenta[a] = (cuenta[a] ?? 0) + 1
+  return cuenta
+}
+
+export function mayoria(votos: Estado['votos']) {
+  const cuenta = recuento(votos)
+  const maximo = Math.max(0, ...Object.values(cuenta))
+  return Object.keys(cuenta).filter((c) => cuenta[c] === maximo)
+}
+
+/** Los que tienen el celular conectado */
+export const presentes = (e: Estado) => e.jugadores.filter((j) => !e.ausentes.includes(j.codigo))
+export const casilla = (e: Estado, codigo: string) => e.posiciones[codigo] ?? 0
+/** Orden de carrera: más adelante primero; a igual casilla, quien más puntos lleva en minijuegos */
+export const clasificacion = (e: Estado) =>
+  [...e.jugadores].sort((a, b) => casilla(e, b.codigo) - casilla(e, a.codigo) || b.puntos - a.puntos)
+export function ganadores(e: Estado) {
+  const maximo = Math.max(0, ...e.jugadores.map((j) => casilla(e, j.codigo)))
+  return e.jugadores.filter((j) => casilla(e, j.codigo) === maximo)
+}
+
+/** El minijuego que se está jugando: el de la ronda o, en práctica, el de ensayo de su tipo */
+export const pruebaActual = (e: Estado, programa: Prueba[] = PROGRAMA): Prueba => (e.ensayo ? ENSAYO[programa[e.pregunta].tipo] : programa[e.pregunta])
+
+/** Las preguntas (quiz y a ojo) no tienen reloj: esperan a todos */
+export const sinReloj = (p: Prueba) => p.tipo === 'trivia' || p.tipo === 'estima'
+/** Puntos según el puesto en los minijuegos que se ganan por orden */
+const POR_PUESTO = [100, 70, 50, 30, 20]
+/** Tope por segundo de la cifra que se le cree a un celular: toques, sacudidas o décimas de segundo */
+const POR_SEGUNDO = { pulso: 14, agita: 12, sopla: 10, equilibrio: 10 }
+const SEGUNDOS = { pulso: 10, agita: 10, sopla: 12, equilibrio: 15, cara: 30 }
+
+/** Segundos para responder desde `inicio` */
+export const duracion = (p: Prueba) =>
+  p.tipo === 'memoria' ? 8 + p.pasos * 1.5 : p.tipo === 'observa' ? 15 : p.tipo === 'ppt' ? 7 : esDeMarcador(p) ? (p.segundos ?? SEGUNDOS[p.tipo]) : 20
+
+/** Reparte puntos por puesto; a igual marca, igual puesto. `marcas`: menor es mejor */
+function porPuesto(marcas: Record<string, number>) {
+  const orden = [...new Set(Object.values(marcas))].sort((a, b) => a - b)
+  return Object.fromEntries(Object.entries(marcas).map(([codigo, m]) => [codigo, POR_PUESTO[orden.indexOf(m)] ?? 10]))
+}
+
+const gana = (a: string, b: string) => (MANOS.indexOf(a as never) - MANOS.indexOf(b as never) + 3) % 3 === 1
+
+function puntuar(e: Estado, p: Prueba): Estado['ganados'] {
+  // A ojo: cuanto más cerca del número, mejor puesto. Pulso: cuantos más toques, mejor
+  if (p.tipo === 'estima') return porPuesto(Object.fromEntries(Object.entries(e.votos).map(([codigo, a]) => [codigo, Math.abs(Number(a) - p.correcta)])))
+  if (esDeMarcador(p)) return porPuesto(Object.fromEntries(Object.entries(e.toques).filter(([, n]) => n > 0).map(([codigo, n]) => [codigo, -n])))
+  const ganados: Estado['ganados'] = { ...(p.tipo === 'ppt' ? e.ganados : {}) }
+  const rapidez = (codigo: string, tope: number) => Math.round((tope * (e.prisa[codigo] ?? 0)) / 10) * 10
+  for (const [codigo, a] of Object.entries(e.votos)) {
+    if (p.tipo === 'trivia' || p.tipo === 'observa') {
+      const correcta = p.tipo === 'trivia' ? p.correcta : e.objetivo
+      if (Number(a) === correcta) ganados[codigo] = PUNTOS_ACIERTO + rapidez(codigo, PUNTOS_RAPIDEZ)
+    }
+    if (p.tipo === 'memoria') {
+      // Cuenta cada color bien puesto en su sitio: un fallo no anula los que vienen después
+      const aciertos = e.secuencia.filter((color, i) => Number(a[i]) === color).length
+      const puntos = aciertos * 10 + (aciertos === e.secuencia.length ? rapidez(codigo, 30) : 0)
+      if (puntos) ganados[codigo] = puntos
+    }
+    if (p.tipo === 'ppt') {
+      // Todos contra todos: un punto por cada rival al que le ganas
+      const vencidos = Object.entries(e.votos).filter(([otro, mano]) => otro !== codigo && gana(a, mano)).length
+      if (vencidos) ganados[codigo] = (ganados[codigo] ?? 0) + vencidos * 10
+    }
+  }
+  return ganados
+}
+
+/** Podio del minijuego → casillas extra. Quien empata comparte puesto; sin puntos no hay bono */
+export function bonosDe(ganados: Estado['ganados']) {
+  const marcas = [...new Set(Object.values(ganados).filter((n) => n > 0))].sort((a, b) => b - a)
+  const bonos: Estado['bonos'] = {}
+  for (const [codigo, n] of Object.entries(ganados)) {
+    const bono = BONOS[marcas.indexOf(n)]
+    if (bono) bonos[codigo] = bono
+  }
+  return bonos
+}
+
+function abrirPrueba(e: Estado, pregunta: number, ahora: number, semilla: number, p: Prueba, habla = 0): Estado {
+  const r = azar(semilla)
+  // En «Pon la cara» la secuencia son los gestos pedidos, sin repetir dos seguidos
+  const gestos = (n: number) => {
+    const lista: number[] = []
+    while (lista.length < n) {
+      const g = Math.floor(r() * GESTOS.length)
+      if (g !== lista[lista.length - 1]) lista.push(g)
+    }
+    return lista
+  }
+  const secuencia = p.tipo === 'memoria' ? Array.from({ length: p.pasos }, () => Math.floor(r() * 4)) : p.tipo === 'cara' ? gestos(p.caras) : []
+  const mezcla = [...EMOJIS].sort(() => r() - 0.5).slice(0, LADO_REJILLA ** 2)
+  // Nada se puede tocar hasta que quien presenta termina de explicar
+  const listo = ahora + (habla ? habla + PAUSA : 0)
+  const inicio = p.tipo === 'memoria' ? listo + MEMORIA.antes + p.pasos * MEMORIA.paso + 500 : listo
+  return {
+    ...e,
+    fase: 'pregunta',
+    pregunta,
+    votos: {},
+    ganados: {},
+    prisa: {},
+    bonos: {},
+    dados: {},
+    movimientos: [],
+    manos: {},
+    toques: {},
+    subronda: 0,
+    secuencia,
+    rejilla: p.tipo === 'observa' ? mezcla : [],
+    objetivo: p.tipo === 'observa' ? Math.floor(r() * mezcla.length) : -1,
+    inicio,
+    limite: inicio + (sinReloj(p) ? SIN_PLAZO : duracion(p) * 1000),
+  }
+}
+
+/** Abre la ronda `n`: de práctica si su tipo de minijuego aún no se ha ensayado */
+function abrirRonda(e: Estado, n: number, ahora: number, semilla: number, programa: Prueba[], dura: Dura): Estado {
+  const tipo = programa[n].tipo
+  const ensayo = !e.ensayados.includes(tipo)
+  return abrirPrueba({ ...e, ensayo }, n, ahora, semilla, ensayo ? ENSAYO[tipo] : programa[n], dura(ensayo ? `ensayo-${tipo}` : `ronda-${n + 1}`))
+}
+
+function cerrarPrueba(e: Estado, p: Prueba, ahora: number): Estado {
+  const ganados = puntuar(e, p)
+  if (p.tipo === 'ppt' && e.subronda + 1 < (e.ensayo ? 1 : SUBRONDAS_PPT)) {
+    const inicio = ahora + MS.pptPausa
+    return { ...e, ganados, subronda: e.subronda + 1, manos: e.votos, votos: {}, prisa: {}, inicio, limite: inicio + duracion(p) * 1000 }
+  }
+  // La práctica no puntúa: se enseña cómo quedó y se espera a que todos digan que están listos
+  if (e.ensayo) return { ...e, fase: 'listos', ganados, bonos: {}, manos: p.tipo === 'ppt' ? e.votos : e.manos, votos: {}, prisa: {}, inicio: ahora, limite: null }
+  return {
+    ...e,
+    fase: 'revelacion',
+    ganados,
+    bonos: bonosDe(ganados),
+    manos: p.tipo === 'ppt' ? e.votos : e.manos,
+    jugadores: e.jugadores.map((j) => ({ ...j, puntos: j.puntos + (ganados[j.codigo] ?? 0) })),
+    inicio: ahora,
+    limite: ahora + MS.revelacion,
+  }
+}
+
+function resolverDados(e: Estado, ahora: number, semilla: number, programa: Prueba[]): Estado {
+  const r = azar(semilla)
+  const dados = { ...e.dados }
+  for (const j of e.jugadores) dados[j.codigo] ??= 1 + Math.floor(r() * 6)
+  const posiciones = { ...e.posiciones }
+  const movimientos: Movimiento[] = []
+  // Mueve primero el que va más atrás: el líder cierra la ronda
+  for (const j of [...e.jugadores].sort((a, b) => casilla(e, a.codigo) - casilla(e, b.codigo))) {
+    const pasos = avanzar(j.codigo, casilla(e, j.codigo), dados[j.codigo] + (e.bonos[j.codigo] ?? 0))
+    movimientos.push(...pasos)
+    posiciones[j.codigo] = pasos.at(-1)?.a ?? casilla(e, j.codigo)
+  }
+  const llego = Object.values(posiciones).some((c) => c >= META)
+  const ultima = e.pregunta + 1 >= programa.length
+  const inicio = ahora + MS.verDados
+  return {
+    ...e,
+    fase: 'camino',
+    dados,
+    posiciones,
+    movimientos,
+    tras: llego || ultima ? 'fin' : programa[e.pregunta].sorpresa ? 'sorpresa' : 'ronda',
+    inicio,
+    limite: inicio + tiempos(movimientos).total,
+  }
+}
+
+function abrirSorpresa(e: Estado, ahora: number, semilla: number, p: Prueba, habla = 0): Estado {
+  const tipo = p.sorpresa!.tipo
+  const villano = tipo.startsWith('villano')
+  // El reflejo deja un suspenso al azar tras la explicación; lo demás se abre cuando termina de hablar
+  const inicio = tipo === 'reflejo' ? ahora + Math.max(3000, habla + PAUSA) + Math.floor(azar(semilla)() * 2500) : villano || !habla ? ahora : ahora + habla + PAUSA
+  const dura = tipo === 'reflejo' ? MS.reflejo : tipo === 'zancadilla' ? MS.zancadilla : tipo === 'sino' ? MS.sino : Math.max(MS.villano, habla + PAUSA)
+  return { ...e, fase: 'sorpresa', votos: {}, prisa: {}, ganados: {}, movimientos: [], inicio, limite: inicio + dura }
+}
+
+function cerrarSorpresa(e: Estado, ahora: number, p: Prueba): Estado {
+  const tipo = p.sorpresa!.tipo
+  const aqui = presentes(e).map((j) => j.codigo)
+  const en = e.jugadores.map((j) => casilla(e, j.codigo))
+  const [minimo, maximo] = [Math.min(...en), Math.max(...en)]
+  // Casillas que gana o pierde cada uno
+  const cambio: Record<string, number> = {}
+
+  if (tipo === 'villano-atras' && maximo > minimo) for (const j of e.jugadores) if (casilla(e, j.codigo) === maximo) cambio[j.codigo] = -3
+  if (tipo === 'villano-adelante' && maximo > minimo) for (const j of e.jugadores) if (casilla(e, j.codigo) === minimo) cambio[j.codigo] = 3
+  if (tipo === 'zancadilla') for (const codigo of mayoria(e.votos)) cambio[codigo] = -2
+  if (tipo === 'sino') for (const [codigo, a] of Object.entries(e.votos)) cambio[codigo] = a === 'ni' ? 1 : -2
+  if (tipo === 'reflejo') {
+    const aTiempo = aqui.filter((c) => e.votos[c] === 'ya').sort((a, b) => (e.prisa[b] ?? 0) - (e.prisa[a] ?? 0))
+    // Pierde quien tocó antes de la señal o no tocó; si todos llegaron, el más lento
+    const lentos = aqui.filter((c) => e.votos[c] !== 'ya')
+    for (const codigo of lentos.length || aTiempo.length < 2 ? lentos : [aTiempo.at(-1)!]) cambio[codigo] = -2
+    if (aTiempo.length && cambio[aTiempo[0]] === undefined) cambio[aTiempo[0]] = 1
+  }
+
+  const posiciones = { ...e.posiciones }
+  const movimientos = Object.entries(cambio).flatMap(([codigo, n]) =>
+    empujar(codigo, casilla(e, codigo), n, tipo.startsWith('villano') ? 'villano' : 'aguinaldo'),
+  )
+  for (const m of movimientos) posiciones[m.codigo] = m.a
+  const inicio = ahora + MS.verSorpresa
+  return { ...e, fase: 'camino', ganados: cambio, posiciones, movimientos, tras: 'ronda', inicio, limite: inicio + tiempos(movimientos).total }
+}
+
+const respondieron = (e: Estado, en: Record<string, unknown>) => {
+  const aqui = presentes(e)
+  return aqui.length > 0 && aqui.every((j) => en[j.codigo] !== undefined)
+}
+
+/** Si ya respondieron todos los conectados no hace falta esperar al reloj */
+function siCompleta(e: Estado, ahora: number, semilla: number, programa: Prueba[]): Estado {
+  const p = programa[e.pregunta]
+  if (e.fase === 'pregunta' && respondieron(e, e.votos)) return cerrarPrueba(e, pruebaActual(e, programa), ahora)
+  if (e.fase === 'dados' && respondieron(e, e.dados)) return resolverDados(e, ahora, semilla, programa)
+  if (e.fase === 'sorpresa' && !p.sorpresa!.tipo.startsWith('villano') && respondieron(e, e.votos)) return cerrarSorpresa(e, ahora, p)
+  return e
+}
+
+export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dura: Dura = () => 0): Estado {
+  const juega = (codigo: string) => e.jugadores.some((j) => j.codigo === codigo)
+  const p = programa[e.pregunta]
+  // Tras la práctica, la misma ronda se abre ya en serio
+  const deVerdad = (ahora: number, semilla: number) =>
+    abrirRonda({ ...e, ensayados: [...e.ensayados, p.tipo] }, e.pregunta, ahora, semilla, programa, dura)
+
+  switch (a.tipo) {
+    case 'llegada':
+      if (juega(a.invitado.codigo)) {
+        return e.ausentes.includes(a.invitado.codigo) ? { ...e, ausentes: e.ausentes.filter((c) => c !== a.invitado.codigo) } : e
+      }
+      // Quien llega con la partida empezada entra en la casilla del último, con la primera cara libre:
+      // ya no hay pantalla para elegirla
+      return {
+        ...e,
+        jugadores: [
+          ...e.jugadores,
+          { ...a.invitado, avatar: e.fase === 'sala' ? null : ([1, 2, 3, 4, 5, 6, 7, 8].find((n) => !e.jugadores.some((j) => j.avatar === n)) ?? 1), puntos: 0 },
+        ],
+        posiciones:
+          e.fase === 'sala' || !e.jugadores.length
+            ? e.posiciones
+            : { ...e.posiciones, [a.invitado.codigo]: Math.min(...e.jugadores.map((j) => casilla(e, j.codigo))) },
+      }
+    case 'avatar':
+      if (!juega(a.codigo)) return e
+      return { ...e, jugadores: e.jugadores.map((j) => (j.codigo === a.codigo ? { ...j, avatar: a.avatar } : j)) }
+    case 'empezar':
+      // Solo juegan los que están conectados al empezar
+      if (e.fase !== 'sala' || presentes(e).length < 2 || !programa.length) return e
+      return { ...e, jugadores: presentes(e), ausentes: [], posiciones: {}, ensayados: [], ensayo: false, fase: 'reglas', paso: 0, inicio: a.ahora, limite: a.ahora + dura('reglas-1') + PAUSA }
+    case 'saltar':
+      return e.fase === 'reglas' ? abrirRonda(e, 0, a.ahora, a.semilla, programa, dura) : e
+    case 'cerrar':
+      if (e.fase === 'listos') return deVerdad(a.ahora, a.semilla)
+      return e.fase === 'pregunta' && sinReloj(pruebaActual(e, programa)) ? cerrarPrueba(e, pruebaActual(e, programa), a.ahora) : e
+    case 'votar': {
+      if (e.fase === 'listos') {
+        if (!juega(a.codigo) || e.votos[a.codigo] || a.a !== 'listo') return e
+        const votos = { ...e.votos, [a.codigo]: 'listo' }
+        return respondieron({ ...e, votos }, votos) ? deVerdad(a.ahora, a.semilla ?? 0.5) : { ...e, votos }
+      }
+      if (!juega(a.codigo) || e.votos[a.codigo] || e.limite === null || e.inicio === null) return e
+      const q = pruebaActual(e, programa)
+      const sorpresa = e.fase === 'sorpresa' ? p.sorpresa!.tipo : null
+      if (e.fase !== 'pregunta' && !sorpresa) return e
+      const antes = a.ahora < e.inicio - 400
+      let valor = a.a
+      if (sorpresa === 'reflejo') {
+        if (a.a !== 'ya') return e
+        valor = antes ? 'antes' : 'ya'
+      } else if (antes) return e
+      else if (sorpresa === 'zancadilla') {
+        if (!juega(a.a) || a.a === a.codigo) return e
+      } else if (sorpresa === 'sino') {
+        if (!['si', 'no', 'ni'].includes(a.a)) return e
+      } else if (sorpresa) return e
+      else {
+        const valido =
+          q.tipo === 'trivia'
+            ? /^\d+$/.test(a.a) && Number(a.a) < q.opciones.length
+            : q.tipo === 'observa'
+              ? /^\d+$/.test(a.a) && Number(a.a) < e.rejilla.length
+              : q.tipo === 'memoria'
+                ? /^[0-3]+$/.test(a.a) && a.a.length <= e.secuencia.length
+                : q.tipo === 'estima'
+                  ? /^\d+$/.test(a.a) && Number(a.a) >= q.min && Number(a.a) <= q.max
+                  : q.tipo === 'ppt' && MANOS.includes(a.a as never)
+        if (!valido) return e
+      }
+      // Sin reloj, en el quiz la rapidez es el orden de llegada: quien responde primero se lleva más
+      const queda =
+        e.fase === 'pregunta' && sinReloj(q)
+          ? 1 - Object.keys(e.votos).length / Math.max(1, presentes(e).length)
+          : Math.min(1, Math.max(0, (e.limite - a.ahora) / (e.limite - e.inicio)))
+      const votado = {
+        ...e,
+        votos: { ...e.votos, [a.codigo]: valor },
+        prisa: { ...e.prisa, [a.codigo]: queda },
+        ausentes: e.ausentes.filter((c) => c !== a.codigo),
+      }
+      return siCompleta(votado, a.ahora, 0.5, programa)
+    }
+    case 'tirar': {
+      if (e.fase !== 'dados' || !juega(a.codigo) || e.dados[a.codigo] || !(a.valor >= 1 && a.valor <= 6)) return e
+      const tirado = { ...e, dados: { ...e.dados, [a.codigo]: Math.floor(a.valor) }, ausentes: e.ausentes.filter((c) => c !== a.codigo) }
+      return siCompleta(tirado, a.ahora, a.semilla, programa)
+    }
+    case 'toques': {
+      // Solo cuentan los toques dados con el pulso abierto, y nunca más de los humanamente posibles
+      const q = pruebaActual(e, programa)
+      if (e.fase !== 'pregunta' || !esDeMarcador(q) || !juega(a.codigo) || e.inicio === null || a.ahora < e.inicio - 400) return e
+      const segundos = (Math.min(a.ahora, e.limite ?? a.ahora) - e.inicio) / 1000 + 1
+      const tope = q.tipo === 'cara' ? q.caras * PUNTOS_GESTO + duracion(q) : Math.ceil(segundos * POR_SEGUNDO[q.tipo])
+      const n = Math.max(e.toques[a.codigo] ?? 0, Math.min(Math.floor(a.n), tope))
+      return n === (e.toques[a.codigo] ?? 0) ? e : { ...e, toques: { ...e.toques, [a.codigo]: n }, ausentes: e.ausentes.filter((c) => c !== a.codigo) }
+    }
+    case 'tiempo':
+      // Un reloj viejo no adelanta nada: solo vale si de verdad se cumplió el plazo
+      if (e.limite === null || a.ahora < e.limite - 500) return e
+      if (e.fase === 'reglas') {
+        return e.paso + 1 < REGLAS
+          ? { ...e, paso: e.paso + 1, inicio: a.ahora, limite: a.ahora + dura(`reglas-${e.paso + 2}`) + PAUSA }
+          : abrirRonda(e, 0, a.ahora, a.semilla, programa, dura)
+      }
+      if (e.fase === 'pregunta') return cerrarPrueba(e, pruebaActual(e, programa), a.ahora)
+      if (e.fase === 'revelacion') return { ...e, fase: 'dados', dados: {}, inicio: a.ahora, limite: a.ahora + MS.dados }
+      if (e.fase === 'dados') return resolverDados(e, a.ahora, a.semilla, programa)
+      if (e.fase === 'sorpresa') return cerrarSorpresa(e, a.ahora, p)
+      if (e.fase !== 'camino') return e
+      if (e.tras === 'sorpresa') return abrirSorpresa(e, a.ahora, a.semilla, p, dura(p.sorpresa!.tipo))
+      return e.tras === 'fin' || e.pregunta + 1 >= programa.length
+        ? { ...e, fase: 'fin', limite: null }
+        : abrirRonda(e, e.pregunta + 1, a.ahora, a.semilla, programa, dura)
+    case 'reiniciar':
+      return { ...INICIAL, jugadores: e.jugadores.map((j) => ({ ...j, puntos: 0 })), ausentes: e.ausentes }
+    case 'vaciar':
+      return INICIAL
+    case 'presencia': {
+      const ausentes = a.ausentes.filter(juega).sort()
+      if (ausentes.join() === [...e.ausentes].sort().join()) return e
+      return siCompleta({ ...e, ausentes }, a.ahora, a.semilla, programa)
+    }
+  }
+}
