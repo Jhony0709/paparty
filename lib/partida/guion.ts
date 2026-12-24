@@ -75,7 +75,11 @@ export function enBatalla(e: Estado, preguntas: number): Frase | null {
   return e.vida <= 0 || e.asalto + 1 >= preguntas ? fija('batalla-fin', 'celebra') : null
 }
 
-export const alSorprender = (e: Estado, programa: Prueba[] = PROGRAMA): Frase => fija(programa[e.pregunta].sorpresa!.tipo)
+export function alSorprender(e: Estado, programa: Prueba[] = PROGRAMA): Frase {
+  const frase = fija(programa[e.pregunta].sorpresa!.tipo)
+  // Una explicación larga taparía el cartel, que ya dice lo mismo: se oye, sin globo
+  return frase.texto.length > 80 ? { ...frase, texto: '' } : frase
+}
 
 export function alFinal(e: Estado): Frase {
   const primeros = ganadores(e)

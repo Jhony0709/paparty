@@ -87,8 +87,7 @@
   {
     "tipo": "cara",
     "texto": "Fais la tête : faites les grimaces",
-    "caras": 5,
-    "segundos": 25,
+    "segundos": 30,
     "sorpresa": {
       "tipo": "elige",
       "texto": "Nina, qui a été le moins sage cette année ?",

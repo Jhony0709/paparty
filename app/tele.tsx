@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Intro } from '@/components/intro/intro'
 import { Prologo } from '@/components/intro/prologo'
-import { guardada, Partida } from '@/components/partida/partida'
+import { CLAVE_PARTIDA, guardada, Partida } from '@/components/partida/partida'
 import efectos from '@/data/efectos.json'
 import { ponerMusica, precargar, sfx } from '@/lib/audio'
 import type { Invitado } from '@/lib/invitados'
@@ -20,7 +20,7 @@ export function Tele({ congelar, invitados, ensayo = false }: { congelar?: numbe
 
   useEffect(() => {
     const e = guardada()
-    setAMedias(e.jugadores.length > 0 || e.fase !== 'sala')
+    setAMedias(e.fase !== 'sala' && !e.taller)
   }, [])
 
   const preparar = () => {
@@ -44,28 +44,35 @@ export function Tele({ congelar, invitados, ensayo = false }: { congelar?: numbe
               <img src="/arte/intro/escena-inicial.png" alt="" className="capa" />
               <div className="absolute inset-0 bg-black/50" />
               <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-[2cqw]">
-                <button
-                  onClick={() => {
-                    preparar()
-                    ponerMusica('intro')
-                    sfx('viento')
-                    setFase('intro')
-                  }}
-                  className="boton"
-                >
-                  {tr('Abrir')}
-                </button>
+                {/* Con una partida a medias, lo grande es volver a ella: quien recarga la tele no la pierde por error */}
                 {aMedias && (
                   <button
                     onClick={() => {
                       preparar()
                       setFase('sala')
                     }}
-                    className="boton !bg-crema !text-[2cqw] !text-noche"
+                    className="boton"
                   >
                     {tr('Volver a la partida')}
                   </button>
                 )}
+                <button
+                  onClick={() => {
+                    // Empieza limpia: lo que quedara de un ensayo no aparece tras la intro. Los celulares conectados entran solos
+                    if (aMedias || guardada().taller) {
+                      try {
+                        localStorage.removeItem(CLAVE_PARTIDA)
+                      } catch {}
+                    }
+                    preparar()
+                    ponerMusica('intro')
+                    sfx('viento')
+                    setFase('intro')
+                  }}
+                  className={aMedias ? 'boton !bg-crema !text-[2cqw] !text-noche' : 'boton'}
+                >
+                  {aMedias ? tr('Empezar de cero') : tr('Abrir')}
+                </button>
               </div>
             </div>
           )}

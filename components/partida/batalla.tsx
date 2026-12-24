@@ -80,7 +80,9 @@ export function Batalla({ e, mudo }: { e: Estado; mudo?: boolean }) {
             ? vencido
               ? tr('¡Juanito no puede más!')
               : golpes.length
-                ? tr('{n} golpes', { n: golpes.length })
+                ? golpes.length === 1
+                  ? tr('1 golpe')
+                  : tr('{n} golpes', { n: golpes.length })
                 : tr('Nadie acertó… ¡Juanito se ríe!')
             : hablando
               ? tr('Cada respuesta correcta es un golpe')

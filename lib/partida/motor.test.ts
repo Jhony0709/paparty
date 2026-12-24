@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARRANQUE, bonosDe, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
+import { ARRANQUE, bonosDe, clasificacion, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
 import { REGLAS, type Prueba, type Trivia } from './preguntas'
 import { avanzar, empujar, ESCALERAS, META, RODADEROS } from './tablero'
 
@@ -162,13 +162,19 @@ describe('minijuegos con sensores', () => {
       expect(x).toMatchObject({ fase: 'revelacion', ganados: { C: 100, A: 70, B: 50 } })
     }
   })
-  it('pon la cara: pide gestos sin repetir dos seguidos y puntúa los logrados más lo que sobre de tiempo', () => {
-    const e = con([{ tipo: 'cara', texto: 'x', caras: 5 }, TRIVIA])
-    expect(e.secuencia).toHaveLength(5)
-    expect(e.secuencia.every((g, i) => g >= 0 && g <= 4 && g !== e.secuencia[i - 1])).toBe(true)
-    const x = pasa(jugar([toca('A', 512, 20000), toca('B', 300, 20000), toca('C', 99999, 20000)], e))
-    expect(x.toques.C).toBe(530)
-    expect(x.ganados).toEqual({ C: 100, A: 70, B: 50 })
+  it('pon la cara: gestos de sobra sin repetir dos seguidos, hasta que se acaba el tiempo; gana quien más hizo', () => {
+    let e = con([{ tipo: 'cara', texto: 'x', segundos: 30 }, TRIVIA])
+    expect(e.secuencia.length).toBeGreaterThan(60)
+    expect(e.secuencia.every((g, i) => g !== e.secuencia[i - 1])).toBe(true)
+    const t = e.inicio!
+    e = jugar([
+      { tipo: 'toques', codigo: 'A', n: 1200, ahora: t + 29000 },
+      { tipo: 'toques', codigo: 'B', n: 700, ahora: t + 29000 },
+      { tipo: 'toques', codigo: 'C', n: 99999, ahora: t + 1000 },
+    ], e)
+    expect(e.fase).toBe('pregunta')
+    expect(e.toques.C).toBeLessThanOrEqual(400)
+    expect(pasa(e).ganados).toEqual({ A: 100, B: 70, C: 50 })
   })
 })
 
@@ -631,5 +637,25 @@ describe('sin reloj', () => {
     expect(e.fase).toBe('camino')
     expect(e.dados.A).toBe(3)
     expect(Object.keys(e.dados).sort()).toEqual(['A', 'B', 'C'])
+  })
+})
+
+describe('auditoría', () => {
+  it('si quien faltaba por dar el listo se desconecta, la ronda de verdad arranca sola', () => {
+    programa = [TRIVIA, TRIVIA]
+    let e = reducir(reducir(sala, { tipo: 'empezar', ahora: 0, semilla: 0.42 }), { tipo: 'saltar', ahora: 0, semilla: 0.1 })
+    e = reducir(e, { tipo: 'cerrar', ahora: 0, semilla: 0.1 })
+    e = jugar([voto('A', 'listo'), voto('B', 'listo')], e)
+    expect(e.fase).toBe('listos')
+    expect(reducir(e, { tipo: 'presencia', ausentes: ['C'], ahora: 0, semilla: 0.3 })).toMatchObject({ fase: 'pregunta', ensayo: false, ausentes: ['C'] })
+    // Si se van todos, no arranca sola
+    expect(reducir(e, { tipo: 'presencia', ausentes: ['A', 'B', 'C'], ahora: 0, semilla: 0.3 }).fase).toBe('listos')
+  })
+
+  it('en un empate de casilla, quien encabeza la clasificación es también quien sale en la escena del regalo', () => {
+    const base = con([TRIVIA, TRIVIA])
+    const e = { ...base, posiciones: { A: 57, B: 57, C: 3 }, jugadores: base.jugadores.map((j) => ({ ...j, puntos: j.codigo === 'B' ? 300 : 10 })) }
+    expect(ganadores(e).map((j) => j.codigo)).toEqual(['B', 'A'])
+    expect(ganadores(e)[0].codigo).toBe(clasificacion(e)[0].codigo)
   })
 })

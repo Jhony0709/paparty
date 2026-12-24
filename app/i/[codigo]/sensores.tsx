@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { GESTOS, PUNTOS_GESTO } from '@/lib/partida/preguntas'
 import { tr } from '@/lib/textos'
+import { pip } from '@/lib/toque'
 
 type Props = { abierto: boolean; cerrado: boolean; enviar: (n: number) => void }
 /** sensor = se juega con el sensor; boton = no hay permiso o no existe, se juega tocando */
@@ -33,25 +34,30 @@ export function liberarSensores() {
 const BOTON = 'flex aspect-square w-full max-w-xs touch-manipulation select-none flex-col items-center justify-center rounded-full border-8 border-crema bg-acento font-titulo text-4xl transition-transform duration-75 active:scale-90 disabled:opacity-50'
 const pide = (Evento: unknown) => (Evento as { requestPermission?: () => Promise<string> } | undefined)?.requestPermission
 
-/** Lleva la cuenta en el celular y manda el total cada poco, y una última vez al acabar */
-function useMarcador(enviar: (n: number) => void) {
+/** Lleva la cuenta en el celular y manda el total cada segundo (con ocho celulares, más seguido se acerca al tope del canal) y al sonar el «¡Tiempo!» */
+function useMarcador(enviar: (n: number) => void, cerrado: boolean) {
   const [n, setN] = useState(0)
   const cuenta = useRef(0)
   const mandado = useRef(0)
   const manda = useRef(enviar)
   manda.current = enviar
+  const soltar = () => {
+    if (cuenta.current === mandado.current) return
+    mandado.current = cuenta.current
+    manda.current(cuenta.current)
+  }
   useEffect(() => {
-    const soltar = () => {
-      if (cuenta.current === mandado.current) return
-      mandado.current = cuenta.current
-      manda.current(cuenta.current)
-    }
-    const id = setInterval(soltar, 400)
+    const id = setInterval(soltar, 1000)
     return () => {
       clearInterval(id)
       soltar()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  useEffect(() => {
+    if (cerrado) soltar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cerrado])
   const poner = (valor: number) => {
     if (valor <= cuenta.current) return
     cuenta.current = valor
@@ -77,7 +83,7 @@ const estado = (p: Props) => (p.cerrado ? tr('¡Tiempo!') : p.abierto ? '' : tr(
 
 /** Agita el regalo: cada sacudida del celular cuenta. Sin sensor, cada toque */
 export function Agita(p: Props) {
-  const { n, sumar } = useMarcador(p.enviar)
+  const { n, sumar } = useMarcador(p.enviar, p.cerrado)
   const [modo, setModo] = useState<Modo>(inicial('agita', activo.movimiento))
   useRecordar('agita', modo)
   const vivo = useRef(false)
@@ -140,7 +146,7 @@ export function Agita(p: Props) {
 
 /** Sopla la velita: cuenta las décimas de segundo soplando sobre el micrófono. Sin micrófono, manteniendo el dedo */
 export function Sopla(p: Props) {
-  const { n, cuenta, poner } = useMarcador(p.enviar)
+  const { n, cuenta, poner } = useMarcador(p.enviar, p.cerrado)
   const [modo, setModo] = useState<Modo>(inicial('sopla', activo.audio))
   useRecordar('sopla', modo)
   const [nivel, setNivel] = useState(0)
@@ -227,7 +233,7 @@ const RADIO_ARO = 0.22
 
 /** Equilibrio: se inclina el celular para llevar la bola dentro del aro, que no para quieto. Sin sensor, con el dedo */
 export function Equilibrio(p: Props) {
-  const { n, cuenta, poner } = useMarcador(p.enviar)
+  const { n, cuenta, poner } = useMarcador(p.enviar, p.cerrado)
   const [modo, setModo] = useState<Modo>(inicial('equilibrio', activo.giro))
   useRecordar('equilibrio', modo)
   const [dibujo, setDibujo] = useState({ x: 0, y: 0, ax: 0, ay: 0, dentro: false })
@@ -322,27 +328,30 @@ const HECHO: ((r: Rasgos) => boolean)[] = [
   (r) => r.browInnerUp > 0.4 || (r.browOuterUpLeft + r.browOuterUpRight) / 2 > 0.4,
 ]
 
-/** Pon la cara: hay que hacer ante la cámara, uno tras otro, los gestos que pide la tele. Sin cámara, se da por hecho con un botón y vale menos */
-export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limite: number }) {
-  const { cuenta, poner } = useMarcador(p.enviar)
+/** Sin cámara, lo que hay que esperar entre un gesto y otro: si no, ganaría quien toque más rápido */
+const PAUSA_BOTON = 2200
+
+/** Pon la cara: un gesto tras otro ante la cámara hasta que se acabe el tiempo; gana quien más haga. Sin cámara, se da por hecho con un botón y vale menos */
+export function Cara({ gestos, ...p }: Props & { gestos: number[] }) {
+  const { cuenta, poner } = useMarcador(p.enviar, p.cerrado)
   const [modo, setModo] = useState<Modo | 'cargando'>(inicial('cara', activo.camara))
   useRecordar('cara', modo)
   const [hechos, setHechos] = useState(0)
   // Si la cámara no ve la cara o se atasca en un gesto, se avisa y se ofrece darlo por hecho (vale menos)
   const [sinCara, setSinCara] = useState(false)
   const [atascado, setAtascado] = useState(false)
+  const [descansa, setDescansa] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const van = useRef(0)
   const vivo = useRef(false)
   vivo.current = p.abierto && !p.cerrado
 
   const lograr = (valor: number) => {
-    if (!vivo.current || van.current >= gestos.length) return
+    if (!vivo.current) return
     van.current++
     setHechos(van.current)
-    // Quien termina todos se lleva además los segundos que le sobran
-    const extra = van.current === gestos.length ? Math.max(0, Math.round((limite - Date.now()) / 1000)) : 0
-    poner(cuenta.current + valor + extra)
+    pip('bien')
+    poner(cuenta.current + valor)
   }
   const lograrRef = useRef(lograr)
   lograrRef.current = lograr
@@ -379,7 +388,7 @@ export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limit
     let enEste = performance.now()
     let cual = -1
     const id = setInterval(() => {
-      if (!vivo.current || v.readyState < 2 || van.current >= gestos.length) return
+      if (!vivo.current || v.readyState < 2) return
       const ya = performance.now()
       if (cual !== van.current) {
         cual = van.current
@@ -392,7 +401,7 @@ export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limit
         if (cara) ultimaCara = ya
         setSinCara(ya - ultimaCara > 1200)
         // Hay que aguantar el gesto un instante para que no cuente uno de pasada
-        if (cara && HECHO[gestos[van.current]](rasgos)) {
+        if (cara && HECHO[gestos[van.current % gestos.length]](rasgos)) {
           desde ||= ya
           if (ya - desde > 220) {
             desde = 0
@@ -407,25 +416,37 @@ export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limit
   }, [modo])
 
   if (modo === 'pedir') return <Activar que={tr('Para ver tu gesto hace falta la cámara. La imagen no sale de tu celular.')} alTocar={activar} />
-  if (modo === 'cargando') return <p className="font-titulo text-3xl">{tr('Preparando la cámara…')}</p>
-  const gesto = GESTOS[gestos[Math.min(hechos, gestos.length - 1)]]
-  const fin = hechos >= gestos.length
+  if (modo === 'cargando')
+    return (
+      <>
+        <p className="font-titulo text-3xl">{tr('Preparando la cámara…')}</p>
+        {/* Con mala conexión tarda: se puede ir jugando con el botón, y al terminar de cargar pasa sola a la cámara */}
+        <button onClick={() => setModo('boton')} className="rounded-full border-2 border-crema/70 px-6 py-3 text-xl font-semibold">
+          {tr('Empezar sin cámara')}
+        </button>
+      </>
+    )
+  const gesto = GESTOS[gestos[hechos % gestos.length]]
   return (
     <>
       <div className="relative aspect-square w-full max-w-xs overflow-hidden rounded-[2.5rem] border-8 border-crema bg-noche">
         {modo === 'sensor' && <video ref={video} playsInline muted className="h-full w-full -scale-x-100 object-cover" />}
-        <span className="absolute inset-x-0 bottom-2 text-center text-8xl drop-shadow-[0_4px_6px_rgba(0,0,0,0.6)]">{fin ? '✅' : gesto.emoji}</span>
+        <span className="absolute inset-x-0 bottom-2 text-center text-8xl drop-shadow-[0_4px_6px_rgba(0,0,0,0.6)]">{gesto.emoji}</span>
       </div>
-      <p className="font-titulo text-3xl text-oro">{fin ? tr('¡Todos hechos!') : p.cerrado ? tr('¡Tiempo!') : p.abierto ? gesto.nombre : tr('Espera…')}</p>
-      <p className="text-xl opacity-80">{tr('{n} de {m}', { n: hechos, m: gestos.length })}</p>
-      {modo === 'sensor' && !fin && sinCara && <p className="text-lg font-semibold text-oro">{tr('No veo tu cara: acércate y busca luz')}</p>}
-      {modo === 'sensor' && !fin && atascado && p.abierto && !p.cerrado && (
+      <p className="font-titulo text-3xl text-oro">{p.cerrado ? tr('¡Tiempo!') : p.abierto ? gesto.nombre : tr('Espera…')}</p>
+      <p className="text-xl opacity-80">{tr('Gestos hechos: {n}', { n: hechos })}</p>
+      {modo === 'sensor' && sinCara && <p className="text-lg font-semibold text-oro">{tr('No veo tu cara: acércate y busca luz')}</p>}
+      {modo === 'sensor' && atascado && p.abierto && !p.cerrado && (
         <button onClick={() => lograr(60)} className="w-full max-w-xs rounded-2xl border-2 border-crema/70 py-3 text-lg font-semibold">
           {tr('¿No te reconoce? Toca aquí')}
         </button>
       )}
-      {modo === 'boton' && !fin && (
-        <button disabled={!vivo.current} onClick={() => lograr(60)} className="w-full max-w-xs rounded-2xl border-4 border-crema bg-acento py-4 font-titulo text-2xl disabled:opacity-50">
+      {modo === 'boton' && (
+        <button disabled={!vivo.current || descansa} onClick={() => {
+            lograr(60)
+            setDescansa(true)
+            setTimeout(() => setDescansa(false), PAUSA_BOTON)
+          }} className="w-full max-w-xs rounded-2xl border-4 border-crema bg-acento py-4 font-titulo text-2xl disabled:opacity-50">
           {tr('Sin cámara: toca cuando lo hagas')}
         </button>
       )}

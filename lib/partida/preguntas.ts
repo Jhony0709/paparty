@@ -33,8 +33,8 @@ export type Prueba = (
   | { tipo: 'sopla'; texto: string; segundos?: number }
   /** Equilibrio: inclinar el celular para mantener una bola dentro de un aro que se mueve */
   | { tipo: 'equilibrio'; texto: string; segundos?: number }
-  /** Pon la cara: hacer ante la cámara las `caras` gestos que pide la tele */
-  | { tipo: 'cara'; texto: string; caras: number; segundos?: number }
+  /** Pon la cara: hacer ante la cámara un gesto tras otro hasta que se acabe el tiempo; gana quien más haga */
+  | { tipo: 'cara'; texto: string; segundos?: number }
 ) & { sorpresa?: Sorpresa }
 
 export const PROGRAMA = programa as Prueba[]
@@ -55,7 +55,7 @@ export const ENSAYO: { [T in Prueba['tipo']]: Extract<Prueba, { tipo: T }> } = {
   agita: { tipo: 'agita', texto: tr('Agiten el celular como una maraca'), segundos: 6 },
   sopla: { tipo: 'sopla', texto: tr('Soplen sobre el celular para avivar la llama'), segundos: 7 },
   equilibrio: { tipo: 'equilibrio', texto: tr('Inclinen el celular: la bola dentro del aro'), segundos: 8 },
-  cara: { tipo: 'cara', texto: tr('Hagan el gesto que pide la tele'), caras: 2, segundos: 20 },
+  cara: { tipo: 'cara', texto: tr('Hagan el gesto que pide la tele'), segundos: 15 },
 }
 /** Cuántas reglas se explican antes de empezar */
 export const REGLAS = 4
@@ -105,3 +105,5 @@ export type DeMarcador = (typeof DE_MARCADOR)[number]
 export const esDeMarcador = (p: Prueba): p is Extract<Prueba, { tipo: DeMarcador }> => (DE_MARCADOR as readonly string[]).includes(p.tipo)
 /** Puntos de «Pon la cara»: cada gesto logrado y un extra por segundo que sobre al acabarlos todos */
 export const PUNTOS_GESTO = 100
+/** Gestos preparados de antemano: más de los que nadie alcanza a hacer en una ronda */
+export const GESTOS_POR_RONDA = 80

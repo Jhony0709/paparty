@@ -49,6 +49,15 @@ export function FotoGanador({ enviar }: { enviar: (imagen: string) => void }) {
     }
   }, [hecha])
 
+  // La tele no confirma la foto: se repite un par de veces por si la primera se perdió
+  const manda = useRef(enviar)
+  manda.current = enviar
+  useEffect(() => {
+    if (!hecha) return
+    const ids = [3000, 8000].map((ms) => setTimeout(() => manda.current(hecha), ms))
+    return () => ids.forEach(clearTimeout)
+  }, [hecha])
+
   const mandar = (imagen: string | null) => {
     if (!imagen) return
     setHecha(imagen)

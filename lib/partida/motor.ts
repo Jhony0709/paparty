@@ -1,6 +1,6 @@
 import type { Invitado } from '@/lib/invitados'
 import type { Estado } from '@/lib/sala/mensajes'
-import { BATALLA, CUENTA, EMOJIS, ENSAYO, esDeMarcador, GESTOS, LADO_REJILLA, MANOS, PROGRAMA, PUNTOS_GESTO, REGLAS, SUBRONDAS_PPT, type Prueba, type Trivia } from './preguntas'
+import { BATALLA, CUENTA, EMOJIS, ENSAYO, esDeMarcador, GESTOS, GESTOS_POR_RONDA, LADO_REJILLA, MANOS, PROGRAMA, PUNTOS_GESTO, REGLAS, SUBRONDAS_PPT, type Prueba, type Trivia } from './preguntas'
 import { avanzar, empujar, META, tiempos, type Movimiento } from './tablero'
 
 export const PUNTOS_ACIERTO = 50
@@ -126,7 +126,8 @@ export const clasificacion = (e: Estado) =>
   [...e.jugadores].sort((a, b) => casilla(e, b.codigo) - casilla(e, a.codigo) || b.puntos - a.puntos)
 export function ganadores(e: Estado) {
   const maximo = Math.max(0, ...e.jugadores.map((j) => casilla(e, j.codigo)))
-  return e.jugadores.filter((j) => casilla(e, j.codigo) === maximo)
+  // En el mismo orden que la clasificación: quien va primero en la lista es quien sale en la escena del regalo
+  return clasificacion(e).filter((j) => casilla(e, j.codigo) === maximo)
 }
 
 /** El minijuego que se está jugando: el de la ronda o, en práctica, el de ensayo de su tipo */
@@ -245,7 +246,7 @@ function abrirPrueba(e: Estado, pregunta: number, ahora: number, semilla: number
     }
     return lista
   }
-  const secuencia = p.tipo === 'memoria' ? Array.from({ length: pasosDe(p.pasos, 0, e.ensayo) }, () => Math.floor(r() * 4)) : p.tipo === 'cara' ? gestos(p.caras) : []
+  const secuencia = p.tipo === 'memoria' ? Array.from({ length: pasosDe(p.pasos, 0, e.ensayo) }, () => Math.floor(r() * 4)) : p.tipo === 'cara' ? gestos(GESTOS_POR_RONDA) : []
   // Ojo de águila: el emoji que estuvo quieto en la práctica no vuelve a salir en la ronda de verdad
   const visto = e.rejilla[e.objetivo]
   const mezcla = barajar(EMOJIS.filter((emoji) => emoji !== visto), r).slice(0, LADO_REJILLA ** 2)
@@ -572,7 +573,8 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
       const q = pruebaActual(e, programa)
       if (e.fase !== 'pregunta' || !esDeMarcador(q) || !juega(a.codigo) || e.inicio === null || a.ahora < e.inicio - 400) return e
       const segundos = (Math.min(a.ahora, e.limite ?? a.ahora) - e.inicio) / 1000 + 1
-      const tope = q.tipo === 'cara' ? q.caras * PUNTOS_GESTO + duracion(q) : Math.ceil(segundos * POR_SEGUNDO[q.tipo])
+      // Aguantar cada gesto lleva su tiempo: nadie pasa de dos por segundo
+      const tope = q.tipo === 'cara' ? Math.ceil(segundos * 2) * PUNTOS_GESTO : Math.ceil(segundos * POR_SEGUNDO[q.tipo])
       const n = Math.max(e.toques[a.codigo] ?? 0, Math.min(Math.floor(a.n), tope))
       return n === (e.toques[a.codigo] ?? 0) ? e : { ...e, toques: { ...e.toques, [a.codigo]: n }, ausentes: e.ausentes.filter((c) => c !== a.codigo) }
     }
@@ -610,7 +612,10 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
     case 'presencia': {
       const ausentes = a.ausentes.filter(juega).sort()
       if (ausentes.join() === [...e.ausentes].sort().join()) return e
-      return siCompleta({ ...e, ausentes }, a.ahora, a.semilla, programa, batalla)
+      const quedan = { ...e, ausentes }
+      // Tras la práctica, si quien faltaba por dar el listo se desconecta, no se le espera
+      if (e.fase === 'listos' && respondieron(quedan, e.votos)) return reducir(quedan, { tipo: 'cerrar', ahora: a.ahora, semilla: a.semilla }, programa, dura, batalla)
+      return siCompleta(quedan, a.ahora, a.semilla, programa, batalla)
     }
   }
 }

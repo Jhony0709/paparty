@@ -131,8 +131,10 @@ export function Trivia({ e, p, revelada = e.fase === 'revelacion', estrecho = fa
       </ol>
     )
   }
+  // Con opciones largas, más ancho y letra algo menor, para no llegar a los jugadores de abajo
+  const largas = !estrecho && !p.imagen && p.opciones.some((o) => o.length > 45)
   return (
-    <div className={`mt-[2.2cqw] flex items-center justify-center gap-[2.4cqw] ${estrecho ? 'w-full' : p.imagen ? 'w-[88%]' : 'w-[68%]'}`}>
+    <div className={`flex items-center justify-center gap-[2.4cqw] ${largas ? 'ml-[6%] mt-[1.2cqw] w-[74%]' : `mt-[2.2cqw] ${estrecho ? 'w-full' : p.imagen ? 'w-[88%]' : 'w-[68%]'}`}`}>
       {p.imagen && (
         <Marco className="shrink-0">
           <img src={p.imagen} alt="" className={`object-cover ${estrecho ? 'h-[16cqw] max-w-[17cqw]' : 'h-[21cqw] max-w-[34cqw]'}`} />
@@ -147,7 +149,7 @@ export function Trivia({ e, p, revelada = e.fase === 'revelacion', estrecho = fa
             className={`flex items-center gap-[1.2cqw] rounded-[1cqw] px-[1.4cqw] text-left text-noche ${p.imagen || estrecho ? 'py-[0.5cqw]' : 'py-[0.8cqw]'} ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}
           >
             <span className={`font-titulo ${estrecho ? 'text-[2.2cqw]' : 'text-[2.8cqw]'}`}>{'ABCD'[puesto]}</span>
-            <span className={`flex-1 font-semibold leading-tight ${estrecho ? 'text-[1.5cqw]' : p.imagen ? 'text-[1.8cqw]' : 'text-[2.1cqw]'}`}>{p.opciones[i]}</span>
+            <span className={`flex-1 font-semibold leading-tight ${estrecho ? 'text-[1.5cqw]' : p.imagen || largas ? 'text-[1.8cqw]' : 'text-[2.1cqw]'}`}>{p.opciones[i]}</span>
             {revelada && <span className="font-titulo text-[2.2cqw]">{votos(i)}</span>}
           </motion.li>
         ))}
@@ -163,7 +165,7 @@ function Ppt({ e }: { e: Estado }) {
     <p className="mt-[3cqw] font-titulo text-[4cqw] text-oro">
       {e.fase === 'revelacion'
         ? tr('Resultado final')
-        : pausa
+        : pausa && e.subronda > 0
           ? tr('Así quedó la ronda {n}', { n: e.subronda })
           : tr('Ronda {n} de {m}: elijan en el celular', { n: e.subronda + 1, m: SUBRONDAS_PPT })}
     </p>
@@ -221,9 +223,9 @@ function Estima({ e, p }: { e: Estado; p: Extract<Prueba, { tipo: 'estima' }> })
 /** Minijuegos de marcador (pulso, agitar, soplar, equilibrio, caras): cada ficha sube por su escalera según la cifra que lleva */
 function Marcador({ e, p }: { e: Estado; p: Extract<Prueba, { tipo: DeMarcador }> }) {
   const ahora = useAhora(e.fase === 'pregunta', 100)
-  const techo = Math.max(p.tipo === 'cara' ? p.caras * PUNTOS_GESTO : 30, ...Object.values(e.toques))
+  const techo = Math.max(p.tipo === 'cara' ? 5 * PUNTOS_GESTO : 30, ...Object.values(e.toques))
   // Soplar y equilibrio se miden en décimas de segundo; en las caras cuenta cuántos gestos van
-  const cifra = (n: number) => (p.tipo === 'sopla' || p.tipo === 'equilibrio' ? `${(n / 10).toFixed(1)} s` : p.tipo === 'cara' ? `${Math.min(p.caras, Math.floor(n / PUNTOS_GESTO))}/${p.caras}` : n)
+  const cifra = (n: number) => (p.tipo === 'sopla' || p.tipo === 'equilibrio' ? `${(n / 10).toFixed(1)} s` : p.tipo === 'cara' ? `${Math.round(n / PUNTOS_GESTO)} 😁` : n)
   const antes = e.fase === 'pregunta' && ahora < (e.inicio ?? 0)
   const queda = Math.max(0, Math.ceil(((e.limite ?? 0) - ahora) / 1000))
   return (
@@ -231,10 +233,11 @@ function Marcador({ e, p }: { e: Estado; p: Extract<Prueba, { tipo: DeMarcador }
       <p className="mt-[0.6cqw] font-titulo text-[2.6cqw] text-oro">{e.fase === 'revelacion' ? tr('¡Tiempo!') : antes ? tr('Preparados…') : tr('¡Denle, denle! {n}', { n: queda })}</p>
       {p.tipo === 'cara' && (
         <ol className="flex justify-center gap-[1.4cqw]">
-          {e.secuencia.map((g, i) => (
-            <li key={i} className="flex w-[9cqw] flex-col items-center rounded-[1cqw] bg-crema/10 py-[0.3cqw]">
-              <span className="text-[3.4cqw] leading-tight">{GESTOS[g].emoji}</span>
-              <span className="text-[1.1cqw] font-semibold text-crema">{GESTOS[g].nombre}</span>
+          {/* Cada celular va por su gesto: aquí se enseñan los que pueden salir */}
+          {GESTOS.map((g) => (
+            <li key={g.emoji} className="flex w-[9cqw] flex-col items-center rounded-[1cqw] bg-crema/10 py-[0.3cqw]">
+              <span className="text-[3.4cqw] leading-tight">{g.emoji}</span>
+              <span className="text-[1.1cqw] font-semibold text-crema">{g.nombre}</span>
             </li>
           ))}
         </ol>
@@ -318,7 +321,7 @@ export function VistaPrueba({ e }: { e: Estado }) {
         {(cuenta > 0 || ya) && (
           <motion.p
             key={ya ? 'ya' : cuenta}
-            className="pointer-events-none absolute left-1/2 top-[46%] z-10 font-titulo leading-none text-oro [-webkit-text-stroke:0.35cqw_var(--color-noche)] [paint-order:stroke_fill]"
+            className="pointer-events-none absolute left-1/2 top-[46%] z-10 whitespace-nowrap font-titulo leading-none text-oro [-webkit-text-stroke:0.35cqw_var(--color-noche)] [paint-order:stroke_fill]"
             style={{ fontSize: ya ? '11cqw' : '16cqw', x: '-50%', y: '-50%' }}
             initial={{ scale: 2.2, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}

@@ -32,7 +32,7 @@ export function CuentaAtras({ apertura, saludo }: { apertura: number; saludo?: s
     <main className="flex min-h-dvh flex-col items-center justify-center gap-8 p-6 text-center">
       <p className="text-2xl md:text-4xl">{saludo ?? tr('Todavía no.')}</p>
       <p className="max-w-xl text-lg opacity-80 md:text-2xl">
-        {tr('Don Pepo abre el regalo a las 00:00 del 25 de diciembre, hora de Colombia.')}
+        {tr('El regalo se abre a las 00:00 del 25 de diciembre, hora de Colombia.')}
       </p>
       <div className="flex gap-4 tabular-nums md:gap-8" aria-live="off">
         {[d, h, m, s].map((v, i) => (

@@ -85,8 +85,7 @@
   {
     "tipo": "cara",
     "texto": "Pon la cara: hagan los gestos",
-    "caras": 5,
-    "segundos": 25,
+    "segundos": 30,
     "sorpresa": {
       "tipo": "villano-atras"
     }

@@ -224,6 +224,12 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
         ? Boolean(estado?.dados[codigo])
         : Boolean(estado?.jugadores.find((j) => j.codigo === codigo)?.avatar))
 
+  // Al cambiar de pantalla, lo mandado en la anterior ya no cuenta: una práctica repetida vuelve a pasar por las mismas
+  // pantallas, y sin esto se reenviaría solo el «otra vez» (o la respuesta vieja) cada vez que se llega a ellas
+  useEffect(() => {
+    setPendiente((p) => (p && p.ronda !== ronda ? null : p))
+  }, [ronda])
+
   useEffect(() => {
     if (!pendiente || confirmado) return
     const id = setInterval(() => canal.current?.enviar(mensaje(pendiente.tipo, pendiente.valor)), 2000)
@@ -368,7 +374,7 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
               ) : prueba.tipo === 'equilibrio' ? (
                 <Equilibrio key={ronda} {...comun} />
               ) : (
-                <Cara key={ronda} {...comun} gestos={estado.secuencia} limite={(estado.limite ?? 0) + desfase} />
+                <Cara key={ronda} {...comun} gestos={estado.secuencia} />
               )
             })()
           ) : miVoto ? (

@@ -10,9 +10,9 @@ import { FR } from '@/lib/edicion'
 import { tr } from '@/lib/textos'
 import { alCaminar, alExplicar, alFinal, alLlegar, alPreguntar, alRevelar, alSorprender, APURA, BIENVENIDA, enBatalla, enDados, enEspera, LISTOS, YA, type Frase } from '@/lib/partida/guion'
 import { casilla, clasificacion, ganadores, INICIAL, presentes, pruebaActual, reducir, sinPlazo, type Accion } from '@/lib/partida/motor'
-import { BATALLA, ENSAYO, PROGRAMA, ROTULO, type Prueba } from '@/lib/partida/preguntas'
+import { BATALLA, ENSAYO, esDeMarcador, PROGRAMA, ROTULO, type Prueba } from '@/lib/partida/preguntas'
 import { quienDice, type Host } from '@/lib/partida/reparto'
-import { tiempos, tramoDe } from '@/lib/partida/tablero'
+import { META, tiempos, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import { Estado } from '@/lib/sala/mensajes'
 import { mantenerDespierta } from '@/lib/util/despierta'
@@ -28,6 +28,9 @@ import { Tablero } from './tablero'
 const CLAVE = 'partida'
 
 const SILENCIO = 14000
+const CADUCA = 3 * 3600 * 1000
+// En los juegos de marcador se espera un momento tras el «¡Tiempo!» a la última cifra de cada celular
+const ULTIMA_CIFRA = 900
 const LATIDO = 8000
 // Un celular manda señal cada 5 s; pasado este tiempo sin oírlo, se da por desconectado
 const SIN_SEÑAL = 14000
@@ -39,6 +42,8 @@ export function guardada(): Estado {
   try {
     const r = Estado.safeParse(JSON.parse(localStorage.getItem(CLAVE) ?? 'null'))
     if (!r.success) return INICIAL
+    // Un ensayo de hace horas no se retoma
+    if (r.data.fase !== 'sala' && r.data.inicio !== null && Date.now() - r.data.inicio > CADUCA) return INICIAL
     if (r.data.fase !== 'sala' && !PROGRAMA[r.data.pregunta]) return { ...INICIAL, jugadores: r.data.jugadores }
     return r.data
   } catch {
@@ -52,7 +57,7 @@ const nuevoId = (prioridad = false) => `${prioridad ? '0' : '1'}${Date.now()}${M
 /** Titular de la pantalla final y, si varios llegan igual de lejos, sus nombres debajo */
 function titularFinal(e: Estado) {
   const primeros = ganadores(e)
-  if (primeros.length === 1) return { titulo: tr('¡Gana {nombre}!', { nombre: primeros[0].nombre }), debajo: tr('Llevó la velita hasta la plaza y encendió la estrella.') }
+  if (primeros.length === 1) return { titulo: tr('¡Gana {nombre}!', { nombre: primeros[0].nombre }), debajo: casilla(e, primeros[0].codigo) >= META ? tr('Llevó la velita hasta la plaza y encendió la estrella.') : tr('Fue quien más lejos llevó la velita.') }
   return { titulo: tr('¡Empate!'), debajo: primeros.map((j) => j.nombre).join(' · ') }
 }
 
@@ -259,7 +264,8 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
       if (ocupado.current) return void (id = setTimeout(avanzar, 250))
       despachar({ tipo: 'tiempo', ahora: Date.now(), semilla: Math.random() })
     }
-    id = setTimeout(avanzar, Math.max(0, estado.limite - Date.now()) + 60)
+    const cola = estado.fase === 'pregunta' && PROGRAMA[estado.pregunta] && esDeMarcador(pruebaActual(estado)) ? ULTIMA_CIFRA : 60
+    id = setTimeout(avanzar, Math.max(0, estado.limite - Date.now()) + cola)
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estado.fase, estado.limite, estado.paso, estado.asalto])
@@ -427,7 +433,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
                 </motion.li>
               ))}
             </ul>
-            <p className="absolute left-[3%] top-[4%] text-[1.6cqw] font-semibold text-noche">
+            <p className="absolute left-[3%] top-[4%] text-[1.6cqw] font-semibold text-crema">
               {tr('{n} de {m}', { n: jugadores.length, m: invitados.length })}
             </p>
             {!taller && jugadores.length >= (ensayo ? 1 : 2) && (
@@ -506,9 +512,12 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
                 </motion.li>
               ))}
             </ol>
-            <button onClick={() => volverASala('reiniciar')} className="boton absolute right-[4%] top-[5%] !text-[2.2cqw]">
-              {tr('Jugar otra vez')}
-            </button>
+            {/* Solo con la clasificación en pantalla: en pleno final, un toque de más borraría la partida */}
+            {cineVisto && (
+              <button onClick={() => volverASala('reiniciar')} className="boton absolute right-[4%] top-[5%] !text-[2.2cqw]">
+                {tr('Jugar otra vez')}
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

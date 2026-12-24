@@ -12,67 +12,67 @@
     "segundos": 1.5
   },
   "llegada": {
-    "texto": "Short cheerful doorbell chime, two notes, warm",
-    "segundos": 1
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Player joins the lobby: two soft marimba notes going up",
+    "segundos": 0.8
   },
   "avatar": {
-    "texto": "Soft paper pop, light and friendly UI sound",
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Select item: short soft bubble pop",
     "segundos": 0.5
   },
   "pregunta": {
-    "texto": "Game show question reveal sting, short brass and bell hit",
-    "segundos": 1.5
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. New round starts: three quick marimba notes with a light shaker, inviting",
+    "segundos": 1.2
   },
   "voto": {
-    "texto": "Tiny wooden click, soft, satisfying",
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Button tap confirmed: tiny soft wooden click",
     "segundos": 0.5
   },
   "redoble": {
-    "texto": "Snare drum roll building for two seconds ending in a cymbal hit",
-    "segundos": 3
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Short suspense before the result: light soft drum roll with a gentle final tap, not loud",
+    "segundos": 2.5
   },
   "marcador": {
-    "texto": "Quick ascending xylophone run, playful scoreboard sound",
-    "segundos": 1.5
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Points counting up: quick soft xylophone run going up",
+    "segundos": 1.2
   },
   "victoria": {
-    "texto": "Triumphant short fanfare with brass, bells and crowd cheering",
-    "segundos": 4
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Level complete: short happy marimba and glockenspiel melody with a light sparkle, no crowd, no brass",
+    "segundos": 3
   },
   "tic": {
-    "texto": "Single short game countdown beep, clean arcade tone, medium pitch",
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Countdown tick: single short soft woodblock tap, medium pitch",
     "segundos": 0.5
   },
   "ya": {
-    "texto": "Bright arcade start signal, short rising chime with a referee whistle blast, energetic",
-    "segundos": 1
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Countdown go: single bright marimba chord, higher pitch, light and quick",
+    "segundos": 0.7
   },
   "golpe": {
-    "texto": "Cartoon punch impact, soft felt thump with a comic boing, playful, not violent",
-    "segundos": 0.6
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Light hit on a soft plush toy: small muted thump with a tiny pop, gentle",
+    "segundos": 0.5
   },
   "acierto": {
-    "texto": "Cheerful correct answer ding, two bright bell notes going up",
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Correct answer: two clean glockenspiel notes going up, light sparkle",
     "segundos": 0.8
   },
   "fallo": {
-    "texto": "Short comic wrong answer sound, descending two-note wah on a kazoo, friendly",
-    "segundos": 0.8
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Wrong answer: two low soft marimba notes going down, gentle, not comic",
+    "segundos": 0.7
   },
   "dado": {
-    "texto": "Wooden dice shaken in a cup and rolled onto a felt table",
-    "segundos": 1.2
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Small wooden dice rolling briefly on a wooden board and stopping",
+    "segundos": 1
   },
   "escalera": {
-    "texto": "Quick ascending slide whistle going up, cartoon climbing a ladder, joyful",
-    "segundos": 1.2
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Token climbs steps: five quick soft marimba notes going up the scale",
+    "segundos": 1.1
   },
   "rodadero": {
-    "texto": "Descending slide whistle going down, cartoon sliding down a slide, with a soft bump at the end",
-    "segundos": 1.3
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Token slides down: soft smooth descending marimba glissando ending in a light tap",
+    "segundos": 1.1
   },
   "caida": {
-    "texto": "Cartoon character falling over defeated, descending whistle followed by a soft thud and tiny stars twinkle",
-    "segundos": 1.8
+    "texto": "Casual mobile party game sound effect, warm marimba and soft wooden tones, clean, dry, no voice, no music bed. Boss defeated: soft descending marimba notes, a light plush thud, then a small sparkle",
+    "segundos": 1.6
   }
 }
