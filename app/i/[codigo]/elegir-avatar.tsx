@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { casilla, clasificacion, pruebaActual } from '@/lib/partida/motor'
+import { casilla, clasificacion, ganadores, pruebaActual } from '@/lib/partida/motor'
 import { COLORES_MEMORIA, LADO_REJILLA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, esDeMarcador } from '@/lib/partida/preguntas'
 import { META, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
@@ -9,6 +9,7 @@ import type { Estado } from '@/lib/sala/mensajes'
 import { FICHAS, rutaFicha } from '@/components/partida/piezas'
 import { mantenerDespierta } from '@/lib/util/despierta'
 import { tr } from '@/lib/textos'
+import { FotoGanador } from './foto'
 import { Agita, Cara, Equilibrio, liberarSensores, Sopla } from './sensores'
 
 // La tele repite su estado cada 8 s: si pasa más de esto sin oírla, el celular vuelve a anunciarse
@@ -491,7 +492,10 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
         </>
       )}
 
-      {estado && yo && estado.fase === 'fin' && (
+      {estado && yo && estado.fase === 'fin' && ganadores(estado)[0]?.codigo === codigo && (
+        <FotoGanador enviar={(imagen) => canal.current?.enviar({ tipo: 'foto', codigo, imagen })} />
+      )}
+      {estado && yo && estado.fase === 'fin' && ganadores(estado)[0]?.codigo !== codigo && (
         <>
           <p className="text-xl opacity-80">{tr('Resultado final')}</p>
           <p className="font-titulo text-7xl text-oro">{puesto}º</p>

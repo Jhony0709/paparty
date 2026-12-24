@@ -17,7 +17,7 @@ import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import { Estado } from '@/lib/sala/mensajes'
 import { mantenerDespierta } from '@/lib/util/despierta'
 import { Ajustes } from './ajustes'
-import { CineSeguido } from './cine'
+import { Final } from './final'
 import { ENTRA, Ficha } from './piezas'
 import { Presentador } from './presentador'
 import { Listos, Reglas } from './reglas'
@@ -181,6 +181,10 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
       if (!dirige.current) return
       if ('codigo' in m) visto.current[m.codigo] = m.tipo === 'salida' ? 0 : Date.now()
       if (m.tipo === 'salida') return void revisarPresencia()
+      if (m.tipo === 'foto') {
+        if (actual.current.fase === 'fin' && ganadores(actual.current)[0]?.codigo === m.codigo) setFoto(m.imagen)
+        return
+      }
       if (m.tipo === 'llegada') {
         const invitado = invitados.find((i) => i.codigo === m.codigo)
         if (!invitado) return
@@ -313,7 +317,9 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
   const { fase } = estado
   // El epílogo se ve una vez cada vez que termina una partida
   const [cineVisto, setCineVisto] = useState(false)
-  const [clip, setClip] = useState(0)
+  const [anuncio, setAnuncio] = useState(true)
+  // La foto que se toma quien gana, para la escena del regalo; solo vive en esta tele
+  const [foto, setFoto] = useState<string | null>(null)
   // La despedida solo se ofrece si su vídeo existe
   const [hayCierre, setHayCierre] = useState(false)
   const [despedida, setDespedida] = useState(false)
@@ -321,18 +327,14 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
     if (fase !== 'fin') {
       setCineVisto(false)
       setDespedida(false)
+      setFoto(null)
+      setAnuncio(true)
       return
     }
     fetch(CIERRE, { method: 'HEAD' })
       .then((r) => setHayCierre(r.ok))
       .catch(() => setHayCierre(false))
   }, [fase])
-  // Cada escena del final tiene su frase; la primera es el anuncio del ganador, que ya suena sola
-  const alCambiarClip = (i: number) => {
-    setClip(i)
-    const voz = [null, 'final-juanito', 'final-fiesta'][i]
-    if (voz && !espejo) setTimeout(() => decir({ texto: '', pose: 'celebra', voz }), 900)
-  }
   // En la sala solo se ven los conectados; en plena partida siguen todos, atenuados si se desconectan
   const jugadores = fase === 'sala' ? presentes(estado) : estado.jugadores
   const muchos = jugadores.length > 8
@@ -445,13 +447,19 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
             <AnimatePresence>
               {!cineVisto && (
                 <motion.div key="cine" className="absolute inset-0" exit={{ opacity: 0 }} transition={{ duration: 1 }}>
-                  <CineSeguido clips={['/video/epilogo.mp4', '/video/rendicion.mp4', `/video/${FR ? 'fr/' : ''}fiesta.mp4`]} alCambiar={alCambiarClip} alTerminar={() => setCineVisto(true)} />
+                  <Final
+                    ganador={ganadores(estado)[0]}
+                    foto={foto}
+                    decir={(voz) => !espejo && decir({ texto: '', pose: 'celebra', voz })}
+                    alPaso={setAnuncio}
+                    alTerminar={() => setCineVisto(true)}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
-            <motion.div className="absolute inset-0 bg-gradient-to-l from-noche/90 via-noche/40 to-transparent" animate={{ opacity: cineVisto ? 1 : 0 }} transition={{ duration: 1 }} />
+            <motion.div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-noche/90 via-noche/40 to-transparent" animate={{ opacity: cineVisto ? 1 : 0 }} transition={{ duration: 1 }} />
             {/* El titular acompaña al encendido y a la clasificación; en las demás escenas deja ver el vídeo */}
-            <motion.div className="relative flex flex-col items-center" animate={{ opacity: cineVisto || clip === 0 ? 1 : 0 }} transition={{ duration: 0.6 }}>
+            <motion.div className="pointer-events-none relative flex flex-col items-center" animate={{ opacity: cineVisto || anuncio ? 1 : 0 }} transition={{ duration: 0.6 }}>
               <h2 className="titulo max-w-[64cqw] text-center !text-[6cqw]">{titularFinal(estado).titulo}</h2>
               <p className="mt-[0.4cqw] max-w-[70cqw] text-center font-titulo text-[2.2cqw] text-oro [text-shadow:0_0.2cqw_0.4cqw_#134b57]">{titularFinal(estado).debajo}</p>
             </motion.div>

@@ -72,5 +72,7 @@ export const Mensaje = z.discriminatedUnion('tipo', [
   // Latido del celular («sigo aquí») y despedida al cerrar la página
   z.object({ tipo: z.literal('aqui'), codigo: z.string() }),
   z.object({ tipo: z.literal('salida'), codigo: z.string() }),
+  // Al final, quien gana manda una foto de su cara (JPEG pequeño en base64) para la escena del regalo
+  z.object({ tipo: z.literal('foto'), codigo: z.string(), imagen: z.string().startsWith('data:image/jpeg;base64,').max(160000) }),
 ])
 export type Mensaje = z.infer<typeof Mensaje>
