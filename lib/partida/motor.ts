@@ -68,7 +68,8 @@ export const INICIAL: Estado = {
 export type Accion =
   | { tipo: 'llegada'; invitado: Invitado }
   | { tipo: 'avatar'; codigo: string; avatar: number }
-  | { tipo: 'empezar'; ahora: number; semilla: number }
+  /** `solo`: en modo ensayo basta un jugador conectado */
+  | { tipo: 'empezar'; ahora: number; semilla: number; solo?: boolean }
   | { tipo: 'votar'; codigo: string; a: string; ahora: number; semilla?: number }
   /** Desde la tele: cierra el quiz sin esperar a quien falte, o da por listos a todos tras la práctica */
   | { tipo: 'cerrar'; ahora: number; semilla: number }
@@ -80,6 +81,8 @@ export type Accion =
   | { tipo: 'menu' }
   /** Desde la tele: el final llegó a la clasificación */
   | { tipo: 'podio' }
+  /** Modo ensayo: salta lo que queda de carrera y va directo a la batalla o al final */
+  | { tipo: 'atajo'; a: 'batalla' | 'fin'; ahora: number; semilla: number }
   /** Desde la tele: a quién señaló Nina. Sin `codigo`, a nadie */
   | { tipo: 'elegir'; codigo?: string; ahora: number }
   | { tipo: 'tirar'; codigo: string; valor: number; ahora: number; semilla: number }
@@ -423,7 +426,7 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
       return { ...e, jugadores: e.jugadores.map((j) => (j.codigo === a.codigo ? { ...j, avatar: a.avatar } : j)) }
     case 'empezar':
       // Solo juegan los que están conectados al empezar
-      if (e.fase !== 'sala' || presentes(e).length < 2 || !programa.length) return e
+      if (e.fase !== 'sala' || presentes(e).length < (a.solo ? 1 : 2) || !programa.length) return e
       return { ...e, taller: false, jugadores: presentes(e), ausentes: [], posiciones: {}, ensayados: [], ensayo: false, fase: 'reglas', paso: 0, inicio: a.ahora, limite: a.ahora + dura('reglas-1') + PAUSA }
     case 'probar': {
       const q = programa[a.ronda]
@@ -442,6 +445,9 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
     case 'elegir':
       if (e.fase !== 'sorpresa' || p.sorpresa?.tipo !== 'elige' || (a.codigo && !juega(a.codigo))) return e
       return cerrarSorpresa({ ...e, votos: a.codigo ? { [a.codigo]: 'elegido' } : {} }, a.ahora, p)
+    case 'atajo':
+      if (e.taller || ['sala', 'fin'].includes(e.fase) || (a.a === 'batalla' && e.fase === 'batalla')) return e
+      return a.a === 'batalla' ? alFinal(e, a.ahora, a.semilla, batalla, dura) : { ...e, fase: 'fin', limite: null, golpes: null }
     case 'podio':
       return e.fase === 'fin' && !e.podio ? { ...e, podio: true } : e
     case 'menu':

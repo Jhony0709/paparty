@@ -61,7 +61,8 @@ const EMOJI: Record<Prueba['tipo'], string> = { trivia: '❓', memoria: '🧠', 
 const JUEGOS = (Object.keys(ENSAYO) as Prueba['tipo'][]).map((tipo) => ({ tipo, ronda: PROGRAMA.findIndex((q) => q.tipo === tipo) })).filter((j) => j.ronda >= 0)
 
 /** `taller`: en vez de la partida, la tele ofrece un menú para probar los minijuegos sueltos */
-export function Partida({ invitados, taller = false }: { invitados: Invitado[]; taller?: boolean }) {
+/** `ensayo`: quien entró con la clave de ensayo puede empezar con un solo jugador y saltar a la batalla o al final */
+export function Partida({ invitados, taller = false, ensayo = false }: { invitados: Invitado[]; taller?: boolean; ensayo?: boolean }) {
   const [estado, setEstado] = useState<Estado>(INICIAL)
   const [frase, setFrase] = useState<Frase | null>(null)
   const actual = useRef<Estado>(INICIAL)
@@ -406,9 +407,9 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
             <p className="absolute left-[3%] top-[4%] text-[1.6cqw] font-semibold text-noche">
               {tr('{n} de {m}', { n: jugadores.length, m: invitados.length })}
             </p>
-            {!taller && jugadores.length >= 2 && (
+            {!taller && jugadores.length >= (ensayo ? 1 : 2) && (
               <button
-                onClick={() => despachar({ tipo: 'empezar', ahora: Date.now(), semilla: Math.random() })}
+                onClick={() => despachar({ tipo: 'empezar', ahora: Date.now(), semilla: Math.random(), solo: ensayo })}
                 className="boton absolute right-[4%] top-[5%] !text-[2.2cqw]"
               >
                 {tr('Empezar')}
@@ -496,6 +497,26 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
         >
           {fase === 'reglas' ? tr('Saltar reglas') : fase === 'listos' ? tr('Empezar ya') : tr('Cerrar pregunta')}
         </button>
+      )}
+      {ensayo && !espejo && (
+        <div className="absolute left-1/2 top-[1%] z-10 flex -translate-x-1/2 items-center gap-[0.6cqw] rounded-full bg-noche/85 px-[1cqw] py-[0.3cqw] text-[1.15cqw] font-semibold text-crema">
+          <span className="text-oro">{tr('Modo ensayo')}</span>
+          {fase === 'sala' && (
+            <a href={taller ? '/' : '/minijuegos'} className="rounded-full bg-crema px-[0.9cqw] py-[0.1cqw] text-noche">
+              {taller ? tr('Ir a la partida') : tr('Probar minijuegos')}
+            </a>
+          )}
+          {!estado.taller && fase !== 'sala' && fase !== 'fin' && fase !== 'batalla' && BATALLA.length > 0 && (
+            <button onClick={() => despachar({ tipo: 'atajo', a: 'batalla', ahora: Date.now(), semilla: Math.random() })} className="rounded-full bg-crema px-[0.9cqw] py-[0.1cqw] text-noche">
+              {tr('Saltar a la batalla')}
+            </button>
+          )}
+          {!estado.taller && fase !== 'sala' && fase !== 'fin' && (
+            <button onClick={() => despachar({ tipo: 'atajo', a: 'fin', ahora: Date.now(), semilla: Math.random() })} className="rounded-full bg-crema px-[0.9cqw] py-[0.1cqw] text-noche">
+              {tr('Saltar al final')}
+            </button>
+          )}
+        </div>
       )}
       {estado.taller && fase !== 'sala' && (
         <button onClick={() => despachar({ tipo: 'menu' })} className="boton absolute left-[2%] top-[4%] !bg-crema !px-[1.6cqw] !py-[0.5cqw] !text-[1.6cqw] !text-noche">

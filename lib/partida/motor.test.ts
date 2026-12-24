@@ -545,3 +545,25 @@ describe('quiz barajado', () => {
     expect(ordenes.size).toBeGreaterThan(1)
   })
 })
+
+describe('modo ensayo', () => {
+  const P = (correcta: number): Trivia => ({ tipo: 'trivia', texto: 'x?', opciones: ['a', 'b', 'c', 'd'], correcta })
+
+  it('con `solo` la partida empieza con un único jugador; sin él hacen falta dos', () => {
+    programa = [TRIVIA, TRIVIA]
+    const uno = reducir(INICIAL, { tipo: 'llegada', invitado: { codigo: 'A', nombre: 'A', avatar: 1 } })
+    expect(reducir(uno, { tipo: 'empezar', ahora: 0, semilla: 0.3 })).toBe(uno)
+    expect(reducir(uno, { tipo: 'empezar', ahora: 0, semilla: 0.3, solo: true }).fase).toBe('reglas')
+  })
+
+  it('los atajos llevan a la batalla o al final desde cualquier momento de la partida', () => {
+    programa = [TRIVIA, TRIVIA]
+    batalla = [P(0), P(1)]
+    const enJuego = reducir(sala, { tipo: 'empezar', ahora: 0, semilla: 0.3 })
+    const b = reducir(enJuego, { tipo: 'atajo', a: 'batalla', ahora: 0, semilla: 0.3 })
+    expect(b).toMatchObject({ fase: 'batalla', asalto: 0, golpes: null })
+    expect(reducir(b, { tipo: 'atajo', a: 'fin', ahora: 0, semilla: 0.3 }).fase).toBe('fin')
+    expect(reducir(sala, { tipo: 'atajo', a: 'fin', ahora: 0, semilla: 0.3 })).toBe(sala)
+    batalla = []
+  })
+})

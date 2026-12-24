@@ -13,7 +13,7 @@ import { tr } from '@/lib/textos'
 
 type Fase = 'puerta' | 'intro' | 'prologo' | 'sala'
 
-export function Tele({ congelar, invitados }: { congelar?: number; invitados: Invitado[] }) {
+export function Tele({ congelar, invitados, ensayo = false }: { congelar?: number; invitados: Invitado[]; ensayo?: boolean }) {
   const [fase, setFase] = useState<Fase>(congelar === undefined ? 'puerta' : 'intro')
   // Si la tele se recarga a mitad de partida, se puede volver sin ver otra vez la intro
   const [aMedias, setAMedias] = useState(false)
@@ -71,7 +71,7 @@ export function Tele({ congelar, invitados }: { congelar?: number; invitados: In
           )}
           {fase === 'intro' && <Intro congelar={congelar} onComenzar={() => setFase('prologo')} />}
           {fase === 'prologo' && <Prologo alTerminar={() => setFase('sala')} />}
-          {fase === 'sala' && <Partida invitados={invitados} />}
+          {fase === 'sala' && <Partida invitados={invitados} ensayo={ensayo} />}
         </motion.div>
       </AnimatePresence>
     </main>

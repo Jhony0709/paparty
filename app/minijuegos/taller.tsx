@@ -8,13 +8,13 @@ import type { Invitado } from '@/lib/invitados'
 import { tr } from '@/lib/textos'
 import { mantenerDespierta } from '@/lib/util/despierta'
 
-export function Taller({ invitados }: { invitados: Invitado[] }) {
+export function Taller({ invitados, ensayo = false }: { invitados: Invitado[]; ensayo?: boolean }) {
   // El navegador no deja sonar nada hasta que alguien toca la pantalla
   const [dentro, setDentro] = useState(false)
   return (
     <main className="grid min-h-dvh place-items-center bg-black">
       {dentro ? (
-        <Partida invitados={invitados} taller />
+        <Partida invitados={invitados} taller ensayo={ensayo} />
       ) : (
         <div className="escena">
           <img src="/arte/intro/escenario.webp" alt="" className="capa" />
