@@ -151,7 +151,7 @@ function Memoria({ secuencia, enviar }: { secuencia: number[]; enviar: (a: strin
   )
 }
 
-export function ElegirAvatar({ codigo, nombre, regalo }: { codigo: string; nombre: string; regalo?: string }) {
+export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo: string; nombre: string; regalo?: string; regaloImagen?: string }) {
   const [estado, setEstado] = useState<Estado | null>(null)
   const canal = useRef<Canal | null>(null)
   const [desfase, setDesfase] = useState(0)
@@ -527,7 +527,7 @@ export function ElegirAvatar({ codigo, nombre, regalo }: { codigo: string; nombr
       {estado && yo && estado.fase === 'fin' && estado.podio && (
         <>
           <p className="font-titulo text-5xl text-oro">{puesto}º</p>
-          <Regalo nombre={nombre} mensaje={regalo} />
+          <Regalo nombre={nombre} mensaje={regalo} imagen={regaloImagen} />
         </>
       )}
       {estado && yo && estado.fase === 'fin' && !estado.podio && ganadores(estado)[0]?.codigo === codigo && (

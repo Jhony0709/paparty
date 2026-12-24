@@ -2,36 +2,50 @@
   {
     "nombre": "Alfredo",
     "codigo": "SQRNYV",
-    "avatar": 4
+    "avatar": 4,
+    "regalo": "Combo de radio y pijama para la Black Panther 🚗",
+    "regaloImagen": "/arte/regalos/alfredo.webp"
   },
   {
     "nombre": "Nubia",
     "codigo": "22VG7R",
-    "avatar": 5
+    "avatar": 5,
+    "regalo": "Un bono de recarga para tu cuenta de Nequi 💜",
+    "regaloImagen": "/arte/regalos/nubia.webp"
   },
   {
     "nombre": "Angel",
     "codigo": "HS3A95",
-    "avatar": 6
+    "avatar": 6,
+    "regalo": "Un micrófono DJI Mic Mini 2 🎙️",
+    "regaloImagen": "/arte/regalos/angel.webp"
   },
   {
     "nombre": "Miryen",
     "codigo": "A528QB",
-    "avatar": 2
+    "avatar": 2,
+    "regalo": "Un bono de regalo 🎁",
+    "regaloImagen": "/arte/regalos/bono.webp"
   },
   {
     "nombre": "Shebis",
     "codigo": "KF5CWR",
-    "avatar": 1
+    "avatar": 1,
+    "regalo": "Un bono de regalo 🎁",
+    "regaloImagen": "/arte/regalos/bono.webp"
   },
   {
     "nombre": "Roger",
     "codigo": "C3NHZY",
-    "avatar": 7
+    "avatar": 7,
+    "regalo": "Un bono de regalo 🎁",
+    "regaloImagen": "/arte/regalos/bono.webp"
   },
   {
     "nombre": "Tania",
     "codigo": "BPHTU6",
-    "avatar": 8
+    "avatar": 8,
+    "regalo": "Un bono de regalo 🎁",
+    "regaloImagen": "/arte/regalos/bono.webp"
   }
 ]
