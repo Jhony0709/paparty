@@ -87,7 +87,8 @@
       "/arte/preguntas/juego-regicide.webp"
     ],
     "correcta": 0,
-    "tipo": "trivia"
+    "tipo": "trivia",
+    "rotulos": true
   },
   {
     "texto": "¿Cuál era el verdadero superpoder de Nety?",

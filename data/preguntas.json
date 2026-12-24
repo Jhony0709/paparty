@@ -2,19 +2,19 @@
   {
     "tipo": "memoria",
     "texto": "Memoria: repitan los colores",
-    "pasos": 4,
+    "pasos": 5,
     "sorpresa": {
       "tipo": "villano-adelante"
     }
   },
   {
     "tipo": "trivia",
-    "texto": "¿Qué día empieza la Novena de Aguinaldos?",
+    "texto": "¿Por qué el carnaval de Tumaco se llama «Carnaval del Fuego»?",
     "opciones": [
-      "El 16 de diciembre",
-      "El 8 de diciembre",
-      "El 24 de diciembre",
-      "El 1 de diciembre"
+      "Porque el pueblo se unió para ayudar a los bomberos tras un incendio",
+      "Por las fogatas que se encienden en la playa de El Morro",
+      "Por los atardeceres rojos sobre el Pacífico",
+      "Por los fuegos artificiales del desfile náutico"
     ],
     "correcta": 0,
     "sorpresa": {
@@ -33,27 +33,18 @@
     "tipo": "observa",
     "texto": "Ojo de águila: ¿cuál no se mueve?",
     "sorpresa": {
-      "tipo": "sino",
-      "texto": "¿Se van a comer otro buñuelo?"
+      "tipo": "villano-adelante"
     }
   },
   {
     "tipo": "estima",
-    "texto": "¿Cuántos renos tiran del trineo de Papá Noel, contando a Rodolfo?",
-    "min": 1,
-    "max": 20,
-    "correcta": 9,
-    "unidad": "renos",
+    "texto": "¿En qué año se cayó el arco de El Morro, el ícono de la playa de Tumaco?",
+    "min": 1990,
+    "max": 2026,
+    "correcta": 2022,
+    "unidad": "",
     "sorpresa": {
       "tipo": "zancadilla"
-    }
-  },
-  {
-    "tipo": "sopla",
-    "texto": "¡Soplen la velita! Aviven la llama",
-    "segundos": 12,
-    "sorpresa": {
-      "tipo": "villano-adelante"
     }
   },
   {
@@ -66,14 +57,14 @@
   },
   {
     "tipo": "trivia",
-    "texto": "¿Con qué se acompaña la natilla en Navidad?",
+    "texto": "¿Qué apodo tiene Pablo Armero, el tumaqueño que ponía a bailar a la Selección Colombia?",
     "opciones": [
-      "Con arepas",
-      "Con empanadas",
-      "Con buñuelos",
-      "Con tamales"
+      "«Miñía»",
+      "«La Gambeta»",
+      "«El Tigre»",
+      "«El Viejo Willy»"
     ],
-    "correcta": 2,
+    "correcta": 0,
     "sorpresa": {
       "tipo": "reflejo"
     }
@@ -81,11 +72,7 @@
   {
     "tipo": "equilibrio",
     "texto": "Equilibrio: la vela dentro del aro",
-    "segundos": 15,
-    "sorpresa": {
-      "tipo": "sino",
-      "texto": "¿Ya abrieron algún regalo a escondidas?"
-    }
+    "segundos": 15
   },
   {
     "tipo": "pulso",
@@ -99,20 +86,20 @@
     "tipo": "cara",
     "texto": "Pon la cara: hagan los gestos",
     "caras": 5,
-    "segundos": 30,
+    "segundos": 25,
     "sorpresa": {
       "tipo": "villano-atras"
     }
   },
   {
     "tipo": "trivia",
-    "texto": "¿Cuál de estos NO es típico de la Navidad colombiana?",
+    "texto": "¿Cuál de estos es un arrullo navideño tradicional de Tumaco?",
     "opciones": [
-      "Buñuelos",
-      "Natilla",
-      "Hojuelas",
-      "Sushi"
+      "«El niñito quiere uvas»",
+      "«El niñito quiere coco»",
+      "«El burrito de Tumaco»",
+      "«Campanas de El Morro»"
     ],
-    "correcta": 3
+    "correcta": 0
   }
 ]

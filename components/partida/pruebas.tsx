@@ -1,7 +1,9 @@
 'use client'
 
-import { motion } from 'motion/react'
-import { MEMORIA, mayoria, presentes, pruebaActual, sinReloj } from '@/lib/partida/motor'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect } from 'react'
+import { sfx } from '@/lib/audio'
+import { ARRANQUE, arranque, MEMORIA, mayoria, NIVELES_MEMORIA, presentes, pruebaActual, sinPlazo } from '@/lib/partida/motor'
 import { FR } from '@/lib/edicion'
 import { COLORES_MEMORIA, CUENTA, LADO_REJILLA, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, type Prueba, type Trivia as TriviaP, enOrden, esDeMarcador, GESTOS, PUNTOS_GESTO, type DeMarcador } from '@/lib/partida/preguntas'
 import type { Estado } from '@/lib/sala/mensajes'
@@ -81,13 +83,13 @@ function Memoria({ e }: { e: Estado }) {
 
 function Observa({ e }: { e: Estado }) {
   return (
-    <div className="mt-[1.1cqw] grid gap-[0.55cqw]" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
+    <div className="mt-[0.9cqw] grid gap-[0.25cqw]" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
       {e.rejilla.map((emoji, i) => {
         const quieto = i === e.objetivo
         return (
           <div
             key={i}
-            className={`flex h-[4cqw] w-[7.4cqw] items-center justify-center rounded-[0.9cqw] text-[2.7cqw] ${
+            className={`flex h-[3.3cqw] w-[4.6cqw] items-center justify-center rounded-[0.7cqw] text-[2.3cqw] ${
               e.fase === 'revelacion' && quieto ? 'bg-oro' : 'bg-crema/15'
             }`}
           >
@@ -119,8 +121,9 @@ export function Trivia({ e, p, revelada = e.fase === 'revelacion', estrecho = fa
             <Marco className="w-full">
               <img src={p.fotos![i]} alt="" className={`w-full object-cover ${estrecho ? 'h-[13.5cqw]' : 'h-[19cqw]'}`} />
             </Marco>
-            <span className={`rounded-full px-[1.2cqw] font-titulo text-[2cqw] leading-tight text-noche ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}>
+            <span className={`rounded-full px-[1.2cqw] text-center font-titulo ${p.rotulos ? 'whitespace-nowrap text-[1.35cqw]' : 'text-[2cqw]'} leading-tight text-noche ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}>
               {'ABCD'[puesto]}
+              {p.rotulos && ` · ${tr(p.opciones[i])}`}
               {revelada && ` · ${votos(i)}`}
             </span>
           </motion.li>
@@ -261,6 +264,16 @@ export function VistaPrueba({ e }: { e: Estado }) {
   const hablando = e.fase === 'pregunta' && ahora < (e.inicio ?? 0) && p.tipo !== 'memoria' && !(p.tipo === 'ppt' && e.subronda > 0)
   // En piedra, papel o tijera se enseñan las manos de la subronda que acaba de cerrarse
   const manos = p.tipo !== 'ppt' ? null : e.fase === 'revelacion' || ahora < (e.inicio ?? 0) ? e.manos : null
+  // «3, 2, 1» antes de cada juego con reloj
+  const hasta = arranque(e, p)
+  const cuenta = hasta !== null && hasta > ahora && hasta - ahora <= ARRANQUE ? Math.ceil((hasta - ahora) / 1000) : 0
+  const ya = hasta !== null && ahora >= hasta && ahora - hasta < 700
+  useEffect(() => {
+    if (cuenta) sfx('tic')
+  }, [cuenta])
+  useEffect(() => {
+    if (ya) sfx('ya')
+  }, [ya])
   // Zona segura: con fotos, todo se corre a la derecha de la esquina donde está quien presenta, para que no las tape
   const conFoto = p.tipo === 'trivia' && Boolean(p.imagen || p.fotos?.length)
   return (
@@ -276,20 +289,21 @@ export function VistaPrueba({ e }: { e: Estado }) {
       ) : (
         <p className="text-[2.2cqw] font-semibold text-oro">
           {tr('Ronda {n} de {m}', { n: e.pregunta + 1, m: PROGRAMA.length })} · {ROTULO[p.tipo]}
+          {p.tipo === 'memoria' && ` · ${[tr('Nivel fácil'), tr('Nivel medio'), tr('Nivel difícil')][Math.min(e.subronda, NIVELES_MEMORIA - 1)]}`}
         </p>
       )}
       <h2 className={`mt-[0.8cqw] font-titulo leading-tight text-crema ${p.texto.length > 34 ? 'text-[3.6cqw]' : 'text-[4.6cqw]'}`}>{p.texto}</h2>
-      {e.fase === 'pregunta' && e.inicio !== null && e.limite !== null && !sinReloj(p) && (
+      {e.fase === 'pregunta' && e.inicio !== null && e.limite !== null && !sinPlazo(e) && (
         <div className="mt-[1.6cqw] flex w-full justify-center">
           <Barra inicio={e.inicio} limite={e.limite} />
         </div>
       )}
-      {e.fase === 'pregunta' && sinReloj(p) && (
+      {e.fase === 'pregunta' && sinPlazo(e) && (
         <p className="mt-[1cqw] text-[1.9cqw] font-semibold text-crema/80">
           {hablando ? tr('Escuchen la pregunta…') : tr('Sin afán: han respondido {n} de {m}', { n: presentes(e).filter((j) => e.votos[j.codigo]).length, m: presentes(e).length })}
         </p>
       )}
-      {hablando && !sinReloj(p) && !esDeMarcador(p) && <p className="mt-[1cqw] font-titulo text-[2.2cqw] text-oro">{tr('Atentos a la explicación…')}</p>}
+      {hablando && !sinPlazo(e) && !esDeMarcador(p) && <p className="mt-[1cqw] font-titulo text-[2.2cqw] text-oro">{tr('Atentos a la explicación…')}</p>}
       {p.tipo === 'memoria' && <Memoria e={e} />}
       {p.tipo === 'observa' && <Observa e={e} />}
       {p.tipo === 'trivia' && <Trivia e={e} p={p} />}
@@ -300,6 +314,21 @@ export function VistaPrueba({ e }: { e: Estado }) {
         e={e}
         extra={(codigo) => (manos ? <span className="text-[4.4cqw] leading-none">{MANO[manos[codigo]] ?? '💤'}</span> : null)}
       />
+      <AnimatePresence>
+        {(cuenta > 0 || ya) && (
+          <motion.p
+            key={ya ? 'ya' : cuenta}
+            className="pointer-events-none absolute left-1/2 top-[46%] z-10 font-titulo leading-none text-oro [-webkit-text-stroke:0.35cqw_var(--color-noche)] [paint-order:stroke_fill]"
+            style={{ fontSize: ya ? '11cqw' : '16cqw', x: '-50%', y: '-50%' }}
+            initial={{ scale: 2.2, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.5, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            {ya ? tr('¡YA!') : cuenta}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </motion.div>
   )
 }

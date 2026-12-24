@@ -2,19 +2,19 @@
   {
     "tipo": "memoria",
     "texto": "Mémoire : refaites les couleurs",
-    "pasos": 4,
+    "pasos": 5,
     "sorpresa": {
       "tipo": "villano-adelante"
     }
   },
   {
     "tipo": "trivia",
-    "texto": "Quel jour commence traditionnellement le calendrier de l’Avent ?",
+    "texto": "Dans quelle ville se tient le plus ancien marché de Noël de France ?",
     "opciones": [
-      "Le 1er décembre",
-      "Le 6 décembre",
-      "Le 24 novembre",
-      "Le 15 décembre"
+      "Strasbourg",
+      "Colmar",
+      "Lille",
+      "Reims"
     ],
     "correcta": 0,
     "sorpresa": {
@@ -33,29 +33,20 @@
     "tipo": "observa",
     "texto": "Œil de lynx : lequel ne bouge pas ?",
     "sorpresa": {
-      "tipo": "sino",
-      "texto": "Vous reprendrez bien une part de bûche ?"
+      "tipo": "elige",
+      "texto": "Nina, qui est le mieux habillé ce soir ?",
+      "casillas": 3
     }
   },
   {
     "tipo": "estima",
-    "texto": "Combien de rennes tirent le traîneau du Père Noël, en comptant Rudolphe ?",
-    "min": 1,
-    "max": 20,
-    "correcta": 9,
-    "unidad": "rennes",
+    "texto": "En quelle année le chant « Douce nuit » a-t-il été chanté pour la première fois ?",
+    "min": 1700,
+    "max": 1950,
+    "correcta": 1818,
+    "unidad": "",
     "sorpresa": {
       "tipo": "zancadilla"
-    }
-  },
-  {
-    "tipo": "sopla",
-    "texto": "Soufflez sur la bougie ! Ravivez la flamme",
-    "segundos": 12,
-    "sorpresa": {
-      "tipo": "elige",
-      "texto": "Nina, qui est le mieux habillé ce soir ?",
-      "casillas": 3
     }
   },
   {
@@ -68,12 +59,12 @@
   },
   {
     "tipo": "trivia",
-    "texto": "Quel dessert termine traditionnellement le repas de Noël en France ?",
+    "texto": "De quelle région vient la tradition des treize desserts de Noël ?",
     "opciones": [
-      "La bûche",
-      "La galette des rois",
-      "Les crêpes",
-      "La tarte Tatin"
+      "La Provence",
+      "L’Alsace",
+      "La Bretagne",
+      "La Savoie"
     ],
     "correcta": 0,
     "sorpresa": {
@@ -83,11 +74,7 @@
   {
     "tipo": "equilibrio",
     "texto": "Équilibre : la bougie dans le cercle",
-    "segundos": 15,
-    "sorpresa": {
-      "tipo": "sino",
-      "texto": "Vous avez déjà ouvert un cadeau en cachette ?"
-    }
+    "segundos": 15
   },
   {
     "tipo": "pulso",
@@ -101,7 +88,7 @@
     "tipo": "cara",
     "texto": "Fais la tête : faites les grimaces",
     "caras": 5,
-    "segundos": 30,
+    "segundos": 25,
     "sorpresa": {
       "tipo": "elige",
       "texto": "Nina, qui a été le moins sage cette année ?",
@@ -110,13 +97,13 @@
   },
   {
     "tipo": "trivia",
-    "texto": "Lequel de ces plats n’est PAS typique d’un réveillon français ?",
+    "texto": "Que représentait à l’origine la bûche de Noël ?",
     "opciones": [
-      "Le foie gras",
-      "Les huîtres",
-      "Les marrons",
-      "Les sushis"
+      "Une vraie bûche brûlée dans la cheminée",
+      "Un pain béni partagé à minuit",
+      "Un tronc de sapin décoré",
+      "Un gâteau réservé au roi"
     ],
-    "correcta": 3
+    "correcta": 0
   }
 ]

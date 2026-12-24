@@ -8,6 +8,8 @@ export const PUNTOS_RAPIDEZ = 50
 /** Casillas extra en el dado para el podio del minijuego */
 export const BONOS = [3, 2, 1]
 export const MEMORIA = { antes: 1500, paso: 800 }
+/** Cuenta atrás «3, 2, 1» antes de cada juego con reloj */
+export const ARRANQUE = 3000
 /** Las preguntas del quiz no tienen reloj: se cierran cuando responden todos (o desde la tele) */
 export const SIN_PLAZO = 24 * 3600 * 1000
 /** Respiro tras cada frase de los presentadores antes de seguir */
@@ -131,16 +133,27 @@ export function ganadores(e: Estado) {
 export const pruebaActual = (e: Estado, programa: Prueba[] = PROGRAMA): Prueba => (e.ensayo ? ENSAYO[programa[e.pregunta].tipo] : programa[e.pregunta])
 
 /** Las preguntas (quiz y a ojo) no tienen reloj: esperan a todos */
-export const sinReloj = (p: Prueba) => p.tipo === 'trivia' || p.tipo === 'estima'
+export const sinReloj = (p: Prueba) => p.tipo === 'trivia' || p.tipo === 'estima' || p.tipo === 'observa'
+/** La ronda en curso no tiene reloj: se cierra cuando responden todos o desde la tele. Además del quiz, las prácticas que no son de marcador */
+export const sinPlazo = (e: Estado) => e.inicio !== null && e.limite !== null && e.limite - e.inicio >= SIN_PLAZO
+/** Memoria se juega en tres niveles: fácil, medio y difícil. La práctica, en uno solo */
+export const NIVELES_MEMORIA = 3
+export const pasosDe = (pasos: number, nivel: number, ensayo: boolean) => (ensayo ? pasos : Math.max(2, pasos - 2 + 2 * nivel))
 /** Puntos según el puesto en los minijuegos que se ganan por orden */
 const POR_PUESTO = [100, 70, 50, 30, 20]
 /** Tope por segundo de la cifra que se le cree a un celular: toques, sacudidas o décimas de segundo */
 const POR_SEGUNDO = { pulso: 14, agita: 12, sopla: 10, equilibrio: 10 }
 const SEGUNDOS = { pulso: 10, agita: 10, sopla: 12, equilibrio: 15, cara: 30 }
 
+/** Cuándo termina la cuenta atrás «3, 2, 1» de la ronda en curso (en Memoria, antes de enseñar los colores); `null` si no la hay */
+export function arranque(e: Estado, p: Prueba) {
+  if (e.fase !== 'pregunta' || e.inicio === null || sinReloj(p) || (p.tipo === 'ppt' && e.subronda > 0)) return null
+  return p.tipo === 'memoria' ? e.inicio - (MEMORIA.antes + e.secuencia.length * MEMORIA.paso + 500) : e.inicio
+}
+
 /** Segundos para responder desde `inicio` */
 export const duracion = (p: Prueba) =>
-  p.tipo === 'memoria' ? 8 + p.pasos * 1.5 : p.tipo === 'observa' ? 15 : p.tipo === 'ppt' ? 7 : esDeMarcador(p) ? (p.segundos ?? SEGUNDOS[p.tipo]) : 20
+  p.tipo === 'memoria' ? 8 + p.pasos * 1.5 : p.tipo === 'observa' ? 12 : p.tipo === 'ppt' ? 7 : esDeMarcador(p) ? (p.segundos ?? SEGUNDOS[p.tipo]) : 20
 
 /** Reparte puntos por puesto; a igual marca, igual puesto. `marcas`: menor es mejor */
 function porPuesto(marcas: Record<string, number>) {
@@ -232,13 +245,16 @@ function abrirPrueba(e: Estado, pregunta: number, ahora: number, semilla: number
     }
     return lista
   }
-  const secuencia = p.tipo === 'memoria' ? Array.from({ length: p.pasos }, () => Math.floor(r() * 4)) : p.tipo === 'cara' ? gestos(p.caras) : []
+  const secuencia = p.tipo === 'memoria' ? Array.from({ length: pasosDe(p.pasos, 0, e.ensayo) }, () => Math.floor(r() * 4)) : p.tipo === 'cara' ? gestos(p.caras) : []
   // Ojo de águila: el emoji que estuvo quieto en la práctica no vuelve a salir en la ronda de verdad
   const visto = e.rejilla[e.objetivo]
   const mezcla = barajar(EMOJIS.filter((emoji) => emoji !== visto), r).slice(0, LADO_REJILLA ** 2)
   // Nada se puede tocar hasta que quien presenta termina de explicar
-  const listo = ahora + (habla ? habla + PAUSA : 0)
-  const inicio = p.tipo === 'memoria' ? listo + MEMORIA.antes + p.pasos * MEMORIA.paso + 500 : listo
+  // …y entonces, «3, 2, 1» antes de arrancar (el quiz no tiene reloj ni cuenta atrás)
+  const listo = ahora + (habla ? habla + PAUSA : 0) + (sinReloj(p) ? 0 : ARRANQUE)
+  const inicio = p.tipo === 'memoria' ? listo + MEMORIA.antes + secuencia.length * MEMORIA.paso + 500 : listo
+  // Las prácticas no tienen reloj (salvo las de marcador, que sin tiempo no dan una cifra): nadie se queda sin probar
+  const libre = sinReloj(p) || (e.ensayo && !esDeMarcador(p))
   return {
     ...e,
     fase: 'pregunta',
@@ -257,7 +273,7 @@ function abrirPrueba(e: Estado, pregunta: number, ahora: number, semilla: number
     orden: p.tipo === 'trivia' ? barajar(p.opciones.map((_, i) => i), r) : [],
     objetivo: p.tipo === 'observa' ? Math.floor(r() * mezcla.length) : -1,
     inicio,
-    limite: inicio + (sinReloj(p) ? SIN_PLAZO : duracion(p) * 1000),
+    limite: inicio + (libre ? SIN_PLAZO : p.tipo === 'memoria' ? (8 + secuencia.length * 1.5) * 1000 : duracion(p) * 1000),
   }
 }
 
@@ -268,8 +284,22 @@ function abrirRonda(e: Estado, n: number, ahora: number, semilla: number, progra
   return abrirPrueba({ ...e, ensayo }, n, ahora, semilla, ensayo ? ENSAYO[tipo] : programa[n], dura(ensayo ? `ensayo-${tipo}` : `ronda-${n + 1}`))
 }
 
+const sumar = (a: Record<string, number>, b: Record<string, number>) => {
+  const total = { ...a }
+  for (const [codigo, n] of Object.entries(b)) total[codigo] = (total[codigo] ?? 0) + n
+  return total
+}
+
 function cerrarPrueba(e: Estado, p: Prueba, ahora: number): Estado {
-  const ganados = puntuar(e, p)
+  const deAhora = puntuar(e, p)
+  // Memoria suma los puntos de sus tres niveles
+  const ganados = p.tipo === 'memoria' && e.subronda > 0 ? sumar(e.ganados, deAhora) : deAhora
+  if (p.tipo === 'memoria' && !e.ensayo && e.subronda + 1 < NIVELES_MEMORIA) {
+    const r = azar(((ahora * 9301 + 49297) % 233280) / 233280)
+    const secuencia = Array.from({ length: pasosDe(p.pasos, e.subronda + 1, false) }, () => Math.floor(r() * 4))
+    const inicio = ahora + MS.pptPausa + MEMORIA.antes + secuencia.length * MEMORIA.paso + 500
+    return { ...e, ganados, subronda: e.subronda + 1, secuencia, votos: {}, prisa: {}, inicio, limite: inicio + (8 + secuencia.length * 1.5) * 1000 }
+  }
   if (p.tipo === 'ppt' && e.subronda + 1 < (e.ensayo ? 1 : SUBRONDAS_PPT)) {
     const inicio = ahora + MS.pptPausa
     return { ...e, ganados, subronda: e.subronda + 1, manos: e.votos, votos: {}, prisa: {}, inicio, limite: inicio + duracion(p) * 1000 }
@@ -466,9 +496,12 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
     case 'cerrar':
       if (e.fase === 'listos') return deVerdad(a.ahora, a.semilla)
       if (e.fase === 'batalla') return e.golpes === null && batalla[e.asalto] ? cerrarAsalto(e, a.ahora, batalla[e.asalto]) : e
-      return e.fase === 'pregunta' && sinReloj(pruebaActual(e, programa)) ? cerrarPrueba(e, pruebaActual(e, programa), a.ahora) : e
+      if (e.fase === 'dados') return resolverDados(e, a.ahora, a.semilla, programa)
+      return e.fase === 'pregunta' && sinPlazo(e) ? cerrarPrueba(e, pruebaActual(e, programa), a.ahora) : e
     case 'votar': {
       if (e.fase === 'listos') {
+        // Cualquiera puede pedir otra práctica: se repite hasta que todos digan que están listos
+        if (juega(a.codigo) && a.a === 'otra') return abrirRonda(e, e.pregunta, a.ahora, a.semilla ?? 0.5, programa, () => 0)
         if (!juega(a.codigo) || e.votos[a.codigo] || a.a !== 'listo') return e
         const votos = { ...e.votos, [a.codigo]: 'listo' }
         return respondieron({ ...e, votos }, votos) ? deVerdad(a.ahora, a.semilla ?? 0.5) : { ...e, votos }
@@ -518,7 +551,7 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
       }
       // Sin reloj, en el quiz la rapidez es el orden de llegada: quien responde primero se lleva más
       const queda =
-        e.fase === 'pregunta' && sinReloj(q)
+        e.fase === 'pregunta' && sinPlazo(e)
           ? 1 - Object.keys(e.votos).length / Math.max(1, presentes(e).length)
           : Math.min(1, Math.max(0, (e.limite - a.ahora) / (e.limite - e.inicio)))
       const votado = {
@@ -561,7 +594,8 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
       }
       if (e.fase === 'pregunta') return cerrarPrueba(e, pruebaActual(e, programa), a.ahora)
       if (e.fase === 'revelacion' && e.taller) return alMenu(e)
-      if (e.fase === 'revelacion') return { ...e, fase: 'dados', dados: {}, inicio: a.ahora, limite: a.ahora + MS.dados }
+      // Los dados no tienen reloj: se espera a que tiren todos, o se tira por ellos desde la tele
+      if (e.fase === 'revelacion') return { ...e, fase: 'dados', dados: {}, inicio: a.ahora, limite: a.ahora + SIN_PLAZO }
       if (e.fase === 'dados') return resolverDados(e, a.ahora, a.semilla, programa)
       if (e.fase === 'sorpresa') return cerrarSorpresa(e, a.ahora, p)
       if (e.fase !== 'camino') return e

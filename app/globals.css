@@ -204,3 +204,11 @@ body {
   100% { transform: translateY(22rem) rotate(540deg); opacity: 0; }
 }
 .confeti-cae { top: 0; animation: confeti-cae 2.6s ease-in forwards; opacity: 0; }
+
+/* Cuenta atrás «3, 2, 1» en el celular */
+@keyframes cuenta-pop {
+  0% { transform: scale(1.9); opacity: 0; }
+  35% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.85); opacity: 0.9; }
+}
+.cuenta-pop { animation: cuenta-pop 0.9s ease-out; }

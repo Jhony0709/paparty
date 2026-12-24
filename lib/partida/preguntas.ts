@@ -18,8 +18,8 @@ export type Sorpresa =
 
 /** El minijuego de una ronda. Todos se juegan desde el celular */
 export type Prueba = (
-  /** `imagen`: foto que acompaña a la pregunta · `fotos`: una foto por opción, cuando lo que se elige es una imagen */
-  | { tipo: 'trivia'; texto: string; opciones: string[]; correcta: number; imagen?: string; fotos?: string[] }
+  /** `imagen`: foto que acompaña a la pregunta · `fotos`: una foto por opción, cuando lo que se elige es una imagen · `rotulos`: bajo cada foto va también su nombre */
+  | { tipo: 'trivia'; texto: string; opciones: string[]; correcta: number; imagen?: string; fotos?: string[]; rotulos?: boolean }
   | { tipo: 'memoria'; texto: string; pasos: number }
   | { tipo: 'observa'; texto: string }
   | { tipo: 'ppt'; texto: string }
@@ -46,11 +46,11 @@ export const enOrden = (p: Trivia, orden: number[]) => (orden.length === p.opcio
 
 /** La primera vez que sale cada tipo de minijuego se juega antes una de práctica, que no puntúa */
 export const ENSAYO: { [T in Prueba['tipo']]: Extract<Prueba, { tipo: T }> } = {
-  trivia: { tipo: 'trivia', texto: tr('¿Cuántos días dura la Novena de Aguinaldos?'), opciones: [tr('Nueve'), tr('Siete'), tr('Doce'), tr('Tres')], correcta: 0 },
-  memoria: { tipo: 'memoria', texto: tr('Memoria: repitan los colores'), pasos: 3 },
+  trivia: { tipo: 'trivia', texto: tr('¿En qué país nació la tradición del árbol de Navidad?'), opciones: [tr('Alemania'), tr('Inglaterra'), tr('Estados Unidos'), tr('Noruega')], correcta: 0 },
+  memoria: { tipo: 'memoria', texto: tr('Memoria: repitan los colores'), pasos: 4 },
   observa: { tipo: 'observa', texto: tr('Ojo de águila: ¿cuál no se mueve?') },
   ppt: { tipo: 'ppt', texto: tr('Piedra, papel o tijera') },
-  estima: { tipo: 'estima', texto: tr('¿Cuántos días tiene diciembre?'), min: 20, max: 40, correcta: 31, unidad: tr('días') },
+  estima: { tipo: 'estima', texto: tr('¿Cuántos días faltan desde Navidad hasta el Día de Reyes?'), min: 1, max: 30, correcta: 12, unidad: tr('días') },
   pulso: { tipo: 'pulso', texto: tr('¡Pulso! Toquen el botón sin parar'), segundos: 6 },
   agita: { tipo: 'agita', texto: tr('Agiten el celular como una maraca'), segundos: 6 },
   sopla: { tipo: 'sopla', texto: tr('Soplen sobre el celular para avivar la llama'), segundos: 7 },
@@ -86,8 +86,8 @@ export const NOMBRE_SORPRESA: Record<Sorpresa['tipo'], string> = {
 export const CUENTA = { visible: 3, margen: 4 }
 
 export const COLORES_MEMORIA = ['#d7263d', '#1b998b', '#f4b400', '#2e86de']
-export const EMOJIS = ['🎄', '⭐', '🎁', '🔔', '🕯️', '🍬', '🧦', '❄️', '🦌', '🎅', '🍪', '🎶', '🧣', '☃️', '🎀', '🌟', '🥁', '🍭', '🫏', '🎺', '🤶', '🧤', '🎉', '🍫', '🪅', '🎈', '🧁', '🥧', '🎸', '🍊', '🧸', '🪩']
-export const LADO_REJILLA = 5
+export const EMOJIS = ['🎄', '⭐', '🎁', '🔔', '🕯️', '🍬', '🧦', '❄️', '🦌', '🎅', '🍪', '🎶', '🧣', '☃️', '🎀', '🌟', '🥁', '🍭', '🫏', '🎺', '🤶', '🧤', '🎉', '🍫', '🪅', '🎈', '🧁', '🥧', '🎸', '🍊', '🧸', '🪩', '🎂', '🍩', '🍇', '🧨', '🪄', '🎠', '🍯', '🥥', '🪵', '🧶', '🎻', '🍎']
+export const LADO_REJILLA = 6
 export const MANOS = ['piedra', 'papel', 'tijera'] as const
 export const SUBRONDAS_PPT = 3
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bonosDe, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
+import { ARRANQUE, bonosDe, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
 import { REGLAS, type Prueba, type Trivia } from './preguntas'
 import { avanzar, empujar, ESCALERAS, META, RODADEROS } from './tablero'
 
@@ -65,26 +65,40 @@ describe('minijuegos', () => {
   it('los empates comparten bono y sin puntos no hay bono', () => {
     expect(bonosDe({ A: 50, B: 50, C: 20, D: 0 })).toEqual({ A: 3, B: 3, C: 2 })
   })
-  it('memoria: cuenta cada color bien puesto, aunque haya fallos en medio, y no se responde antes de ver la secuencia', () => {
-    const e = con([MEMORIA, TRIVIA])
-    expect(e.secuencia).toHaveLength(4)
-    expect(e.inicio).toBeGreaterThan(4000)
+  it('memoria: tres niveles (fácil, medio y difícil) que suman; cuenta cada color bien puesto y no se responde antes de ver la secuencia', () => {
+    let e = con([MEMORIA, TRIVIA])
+    expect(e.secuencia).toHaveLength(2)
     expect(reducir(e, voto('A', '0', 100))).toBe(e)
-    const bien = e.secuencia.join('')
-    const mal = `${e.secuencia[0]}${(e.secuencia[1] + 1) % 4}${e.secuencia[2]}${e.secuencia[3]}`
-    const fin = jugar([voto('A', bien, e.inicio!), voto('B', mal, e.inicio!), voto('C', String((e.secuencia[0] + 1) % 4), e.inicio!)], e)
-    expect(fin.ganados).toEqual({ A: 70, B: 30 })
+    const falla = (sec: number[]) => sec.map((c, i) => (i === 1 ? (c + 1) % 4 : c)).join('')
+    // Nivel fácil: A lo clava, B falla el segundo color, C no acierta ninguno
+    e = jugar([voto('A', e.secuencia.join(''), e.inicio!), voto('B', falla(e.secuencia), e.inicio!), voto('C', String((e.secuencia[0] + 1) % 4), e.inicio!)], e)
+    expect(e).toMatchObject({ fase: 'pregunta', subronda: 1, votos: {} })
+    expect(e.secuencia).toHaveLength(4)
+    expect(e.ganados).toEqual({ A: 50, B: 10 })
+    // Nivel medio: solo responde B, perfecto
+    e = pasa(reducir(e, voto('B', e.secuencia.join(''), e.inicio!)))
+    expect(e).toMatchObject({ fase: 'pregunta', subronda: 2 })
+    expect(e.secuencia).toHaveLength(6)
+    expect(e.ganados.B).toBeGreaterThanOrEqual(50)
+    const antes = { ...e.ganados }
+    // Nivel difícil: A acierta cinco de seis
+    e = pasa(reducir(e, voto('A', falla(e.secuencia), e.inicio!)))
+    expect(e.fase).toBe('revelacion')
+    expect(e.ganados).toEqual({ A: antes.A + 50, B: antes.B })
   })
   it('ojo de águila: una rejilla sin repetidos y un único quieto', () => {
     const e = con([OBSERVA, TRIVIA])
-    expect(new Set(e.rejilla).size).toBe(25)
-    const fin = jugar([voto('A', String(e.objetivo)), voto('B', String((e.objetivo + 1) % 25)), voto('C', '25')], e)
+    expect(new Set(e.rejilla).size).toBe(36)
+    const t = e.inicio!
+    const fin = jugar([voto('A', String(e.objetivo), t), voto('B', String((e.objetivo + 1) % 36), t), voto('C', '36', t)], e)
     expect(fin.fase).toBe('pregunta')
     expect(pasa(fin).ganados).toEqual({ A: 100 })
   })
   it('piedra, papel o tijera: tres subrondas de todos contra todos', () => {
     let e = con([PPT, TRIVIA])
-    e = jugar([voto('A', 'piedra'), voto('B', 'tijera'), voto('C', 'tijera')], e)
+    expect(e.inicio).toBe(ARRANQUE)
+    expect(reducir(e, voto('A', 'piedra', 0))).toBe(e)
+    e = jugar([voto('A', 'piedra', e.inicio!), voto('B', 'tijera', e.inicio!), voto('C', 'tijera', e.inicio!)], e)
     expect(e).toMatchObject({ fase: 'pregunta', subronda: 1, ganados: { A: 20 }, manos: { A: 'piedra' }, votos: {} })
     expect(reducir(e, voto('A', 'papel', 0))).toBe(e)
     const t = e.inicio!
@@ -140,7 +154,8 @@ describe('minijuegos con sensores', () => {
   it('agitar, soplar y equilibrio: gana la cifra más alta, con un tope creíble por segundo', () => {
     for (const tipo of ['agita', 'sopla', 'equilibrio'] as const) {
       const e = con([{ tipo, texto: 'x', segundos: 10 }, TRIVIA])
-      let x = jugar([toca('A', 40, 5000), toca('B', 25, 5000), toca('C', 9000, 5000)], e)
+      const t = e.inicio! + 5000
+      let x = jugar([toca('A', 40, t), toca('B', 25, t), toca('C', 9000, t)], e)
       expect(x.toques).toMatchObject({ A: 40, B: 25 })
       expect(x.toques.C).toBeLessThanOrEqual(72)
       x = pasa(x)
@@ -288,7 +303,10 @@ describe('reglas y práctica', () => {
     const listos = jugar([voto('A', '0'), voto('B', '1'), voto('C', '0')], practica)
     expect(listos).toMatchObject({ fase: 'listos', ganados: { A: 100, C: 70 }, bonos: {} })
     expect(listos.jugadores.every((j) => j.puntos === 0)).toBe(true)
-    expect(reducir(listos, voto('A', 'otra'))).toBe(listos)
+    // Cualquiera puede pedir otra práctica: se repite, sin puntuar, las veces que haga falta
+    const otra = reducir(listos, voto('A', 'otra'))
+    expect(otra).toMatchObject({ fase: 'pregunta', ensayo: true, votos: {}, ensayados: [] })
+    expect(reducir(listos, voto('Z', 'otra'))).toBe(listos)
     const casi = jugar([voto('A', 'listo'), voto('B', 'listo')], listos)
     expect(casi.fase).toBe('listos')
     const real = reducir(casi, voto('C', 'listo'))
@@ -429,13 +447,13 @@ describe('personaje asignado', () => {
 })
 
 describe('ojo de águila', () => {
-  it('tiene 25 casillas distintas y la de verdad no repite el emoji quieto de la práctica', () => {
+  it('tiene 36 casillas distintas y la de verdad no repite el emoji quieto de la práctica', () => {
     programa = [OBSERVA]
     for (const semilla of [0.1, 0.37, 0.52, 0.8, 0.93]) {
       let e = reducir(sala, { tipo: 'probar', ronda: 0, ensayo: true, ahora: 0, semilla })
-      expect(new Set(e.rejilla).size).toBe(25)
+      expect(new Set(e.rejilla).size).toBe(36)
       const quieto = e.rejilla[e.objetivo]
-      e = jugar([voto('A', '0'), voto('B', '0'), voto('C', '0')], e)
+      e = jugar([voto('A', '0', e.inicio!), voto('B', '0', e.inicio!), voto('C', '0', e.inicio!)], e)
       e = reducir(e, { tipo: 'cerrar', ahora: 0, semilla })
       expect(e).toMatchObject({ fase: 'pregunta', ensayo: false })
       expect(e.rejilla).not.toContain(quieto)
@@ -581,5 +599,37 @@ describe('batalla de prueba', () => {
     expect(reducir(reducir(solo, { tipo: 'probarBatalla', ahora: 0, semilla: 0.4 }), { tipo: 'menu' }).fase).toBe('sala')
     batalla = []
     expect(reducir(solo, { tipo: 'probarBatalla', ahora: 0, semilla: 0.4 })).toBe(solo)
+  })
+})
+
+describe('sin reloj', () => {
+  it('las prácticas de un solo intento no tienen tiempo; las de marcador, sí', () => {
+    for (const [p, libre] of [[MEMORIA, true], [PPT, true], [OBSERVA, true], [{ tipo: 'pulso', texto: 'x', segundos: 10 } as Prueba, false]] as const) {
+      programa = [p, TRIVIA]
+      const e = reducir(reducir(sala, { tipo: 'empezar', ahora: 0, semilla: 0.42 }), { tipo: 'saltar', ahora: 0, semilla: 0.1 })
+      expect(e.ensayo).toBe(true)
+      expect(e.limite! - e.inicio! >= SIN_PLAZO, p.tipo).toBe(libre)
+    }
+  })
+
+  it('ojo de águila de verdad tampoco tiene reloj: se cierra cuando responden todos', () => {
+    let e = con([OBSERVA, TRIVIA])
+    expect(e.limite! - e.inicio!).toBe(SIN_PLAZO)
+    e = jugar([voto('A', String(e.objetivo), e.inicio!), voto('B', '0', e.inicio!)], e)
+    expect(e.fase).toBe('pregunta')
+    expect(reducir(e, voto('C', '1', e.inicio!)).fase).toBe('revelacion')
+  })
+
+  it('los dados esperan a todos, y desde la tele se puede tirar por quien falta', () => {
+    let e = con([TRIVIA, TRIVIA])
+    e = pasa(jugar([voto('A', '2'), voto('B', '2'), voto('C', '2')], e))
+    expect(e.fase).toBe('dados')
+    expect(e.limite! - e.inicio!).toBe(SIN_PLAZO)
+    e = reducir(e, tirar('A', 3))
+    expect(e.fase).toBe('dados')
+    e = reducir(e, { tipo: 'cerrar', ahora: 0, semilla: 0.4 })
+    expect(e.fase).toBe('camino')
+    expect(e.dados.A).toBe(3)
+    expect(Object.keys(e.dados).sort()).toEqual(['A', 'B', 'C'])
   })
 })

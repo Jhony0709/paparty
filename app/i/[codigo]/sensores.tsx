@@ -222,6 +222,9 @@ export function Sopla(p: Props) {
   )
 }
 
+/** Radio del aro de Equilibrio, en la escala del tablero (de −1 a 1): en pantalla mide el 22 % del lado */
+const RADIO_ARO = 0.22
+
 /** Equilibrio: se inclina el celular para llevar la bola dentro del aro, que no para quieto. Sin sensor, con el dedo */
 export function Equilibrio(p: Props) {
   const { n, cuenta, poner } = useMarcador(p.enviar)
@@ -263,8 +266,9 @@ export function Equilibrio(p: Props) {
     const id = setInterval(() => {
       const ahora = performance.now()
       const t = (ahora - t0) / 1000
-      const [ax, ay] = [0.55 * Math.sin(t * 1.1), 0.55 * Math.sin(t * 1.7 + 1)]
-      const dentro = Math.hypot(bola.current.x - ax, bola.current.y - ay) < 0.3
+      // El aro se mueve rápido y es pequeño: hay que seguirlo de verdad
+      const [ax, ay] = [0.6 * Math.sin(t * 1.6), 0.6 * Math.sin(t * 2.4 + 1)]
+      const dentro = Math.hypot(bola.current.x - ax, bola.current.y - ay) < RADIO_ARO
       if (vivo.current && dentro) {
         acumulado += ahora - antes
         poner(Math.floor(acumulado / 100))
@@ -290,7 +294,7 @@ export function Equilibrio(p: Props) {
   return (
     <>
       <div onPointerMove={conDedo} onPointerDown={conDedo} className="relative aspect-square w-full max-w-xs touch-none rounded-[2.5rem] border-8 border-crema bg-noche">
-        <span className={`absolute h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 rounded-full border-8 ${dibujo.dentro ? 'border-oro bg-oro/30' : 'border-crema/60'}`} style={{ left: en(dibujo.ax), top: en(dibujo.ay) }} />
+        <span className={`absolute h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 rounded-full border-8 ${dibujo.dentro ? 'border-oro bg-oro/30' : 'border-crema/60'}`} style={{ left: en(dibujo.ax), top: en(dibujo.ay) }} />
         <span className="absolute -translate-x-1/2 -translate-y-1/2 text-4xl" style={{ left: en(dibujo.x), top: en(dibujo.y) }}>
           🕯️
         </span>
@@ -309,11 +313,13 @@ const MODELO = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/
 type Rasgos = Record<string, number>
 /** Qué tiene que verse en la cara para dar por hecho cada gesto de GESTOS */
 const HECHO: ((r: Rasgos) => boolean)[] = [
-  (r) => (r.mouthSmileLeft + r.mouthSmileRight) / 2 > 0.55,
-  (r) => r.jawOpen > 0.5,
-  (r) => r.mouthPucker > 0.6,
-  (r) => (r.eyeBlinkLeft > 0.55 && r.eyeBlinkRight < 0.3) || (r.eyeBlinkRight > 0.55 && r.eyeBlinkLeft < 0.3),
-  (r) => r.browInnerUp > 0.6 || (r.browOuterUpLeft + r.browOuterUpRight) / 2 > 0.6,
+  // Umbrales holgados: con poca luz o gafas la cámara ve los gestos más flojos de lo que son
+  (r) => (r.mouthSmileLeft + r.mouthSmileRight) / 2 > 0.4,
+  (r) => r.jawOpen > 0.35,
+  (r) => r.mouthPucker > 0.4 || r.mouthFunnel > 0.4,
+  // Guiño: basta con que un ojo esté claramente más cerrado que el otro
+  (r) => Math.abs(r.eyeBlinkLeft - r.eyeBlinkRight) > 0.25 && Math.max(r.eyeBlinkLeft, r.eyeBlinkRight) > 0.4,
+  (r) => r.browInnerUp > 0.4 || (r.browOuterUpLeft + r.browOuterUpRight) / 2 > 0.4,
 ]
 
 /** Pon la cara: hay que hacer ante la cámara, uno tras otro, los gestos que pide la tele. Sin cámara, se da por hecho con un botón y vale menos */
@@ -322,6 +328,9 @@ export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limit
   const [modo, setModo] = useState<Modo | 'cargando'>(inicial('cara', activo.camara))
   useRecordar('cara', modo)
   const [hechos, setHechos] = useState(0)
+  // Si la cámara no ve la cara o se atasca en un gesto, se avisa y se ofrece darlo por hecho (vale menos)
+  const [sinCara, setSinCara] = useState(false)
+  const [atascado, setAtascado] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const van = useRef(0)
   const vivo = useRef(false)
@@ -347,12 +356,10 @@ export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limit
       // Se importa en tiempo de ejecución para que no entre en el paquete de la página
       const mp = await (new Function('u', 'return import(u)') as (u: string) => Promise<Record<string, any>>)(`${MP}/vision_bundle.mjs`)
       const archivos = await mp.FilesetResolver.forVisionTasks(`${MP}/wasm`)
-      const detector: Detector = await mp.FaceLandmarker.createFromOptions(archivos, {
-        baseOptions: { modelAssetPath: MODELO, delegate: 'GPU' },
-        outputFaceBlendshapes: true,
-        runningMode: 'VIDEO',
-        numFaces: 1,
-      })
+      const crear = (delegate: 'GPU' | 'CPU'): Promise<Detector> =>
+        mp.FaceLandmarker.createFromOptions(archivos, { baseOptions: { modelAssetPath: MODELO, delegate }, outputFaceBlendshapes: true, runningMode: 'VIDEO', numFaces: 1 })
+      // En algunos celulares la aceleración gráfica falla: entonces se usa el procesador, más lento pero seguro
+      const detector: Detector = await crear('GPU').catch(() => crear('CPU'))
       activo.camara = { flujo, detector }
       setModo('sensor')
     } catch {
@@ -368,20 +375,32 @@ export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limit
     v.srcObject = activo.camara.flujo
     void v.play().catch(() => {})
     let desde = 0
+    let ultimaCara = performance.now()
+    let enEste = performance.now()
+    let cual = -1
     const id = setInterval(() => {
       if (!vivo.current || v.readyState < 2 || van.current >= gestos.length) return
+      const ya = performance.now()
+      if (cual !== van.current) {
+        cual = van.current
+        enEste = ya
+        setAtascado(false)
+      }
       try {
-        const cara = detector.detectForVideo(v, performance.now()).faceBlendshapes?.[0]
+        const cara = detector.detectForVideo(v, ya).faceBlendshapes?.[0]
         const rasgos: Rasgos = Object.fromEntries((cara?.categories ?? []).map((c) => [c.categoryName, c.score]))
+        if (cara) ultimaCara = ya
+        setSinCara(ya - ultimaCara > 1200)
         // Hay que aguantar el gesto un instante para que no cuente uno de pasada
         if (cara && HECHO[gestos[van.current]](rasgos)) {
-          desde ||= performance.now()
-          if (performance.now() - desde > 350) {
+          desde ||= ya
+          if (ya - desde > 220) {
             desde = 0
             lograrRef.current(PUNTOS_GESTO)
           }
         } else desde = 0
       } catch {}
+      if (ya - enEste > 5000) setAtascado(true)
     }, 110)
     return () => clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -399,6 +418,12 @@ export function Cara({ gestos, limite, ...p }: Props & { gestos: number[]; limit
       </div>
       <p className="font-titulo text-3xl text-oro">{fin ? tr('¡Todos hechos!') : p.cerrado ? tr('¡Tiempo!') : p.abierto ? gesto.nombre : tr('Espera…')}</p>
       <p className="text-xl opacity-80">{tr('{n} de {m}', { n: hechos, m: gestos.length })}</p>
+      {modo === 'sensor' && !fin && sinCara && <p className="text-lg font-semibold text-oro">{tr('No veo tu cara: acércate y busca luz')}</p>}
+      {modo === 'sensor' && !fin && atascado && p.abierto && !p.cerrado && (
+        <button onClick={() => lograr(60)} className="w-full max-w-xs rounded-2xl border-2 border-crema/70 py-3 text-lg font-semibold">
+          {tr('¿No te reconoce? Toca aquí')}
+        </button>
+      )}
       {modo === 'boton' && !fin && (
         <button disabled={!vivo.current} onClick={() => lograr(60)} className="w-full max-w-xs rounded-2xl border-4 border-crema bg-acento py-4 font-titulo text-2xl disabled:opacity-50">
           {tr('Sin cámara: toca cuando lo hagas')}

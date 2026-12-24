@@ -9,10 +9,10 @@ import { TITULO } from '@/lib/juego'
 import { FR } from '@/lib/edicion'
 import { tr } from '@/lib/textos'
 import { alCaminar, alExplicar, alFinal, alLlegar, alPreguntar, alRevelar, alSorprender, APURA, BIENVENIDA, enBatalla, enDados, enEspera, LISTOS, YA, type Frase } from '@/lib/partida/guion'
-import { casilla, clasificacion, ganadores, INICIAL, presentes, pruebaActual, reducir, sinReloj, type Accion } from '@/lib/partida/motor'
+import { casilla, clasificacion, ganadores, INICIAL, presentes, pruebaActual, reducir, sinPlazo, type Accion } from '@/lib/partida/motor'
 import { BATALLA, ENSAYO, PROGRAMA, ROTULO, type Prueba } from '@/lib/partida/preguntas'
 import { quienDice, type Host } from '@/lib/partida/reparto'
-import { tramoDe } from '@/lib/partida/tablero'
+import { tiempos, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import { Estado } from '@/lib/sala/mensajes'
 import { mantenerDespierta } from '@/lib/util/despierta'
@@ -218,7 +218,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
       if (m.tipo === 'tirar') {
         const antes = actual.current
         const tirado = despachar({ tipo: 'tirar', codigo: m.codigo, valor: 1 + Math.floor(Math.random() * 6), ahora: Date.now(), semilla: Math.random() })
-        if (tirado !== antes) sfx('avatar')
+        if (tirado !== antes) sfx('dado')
       }
     }, (si) => {
       setConectada(si)
@@ -294,6 +294,15 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
     }[estado.fase]
     // En el resultado habla sobre el final del redoble
     const dicho = guion ? guion(e) : null
+    // En el camino, cada escalera y cada rodadero suena cuando su ficha lo recorre; en el resultado, el acierto tras el redoble
+    const sonidos =
+      estado.fase === 'camino'
+        ? tiempos(e.movimientos)
+            .pasos.filter((m) => m.por === 'escalera' || m.por === 'rodadero')
+            .map((m) => setTimeout(() => sfx(m.por), Math.max(0, (e.inicio ?? Date.now()) + m.empieza - Date.now())))
+        : estado.fase === 'revelacion'
+          ? [setTimeout(() => sfx(Object.keys(e.ganados).length ? 'acierto' : 'fallo'), 2600)]
+          : []
     const id = dicho ? setTimeout(() => decir(dicho, true), estado.fase === 'revelacion' ? 1500 : 500) : undefined
     const prisa =
       estado.fase === 'pregunta' && e.limite && tipo === 'observa'
@@ -309,6 +318,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
     const atajo = estado.fase === 'camino' ? alCaminar(e) : null
     const salto = atajo ? setTimeout(() => decir(atajo.frase, true), Math.max(0, (e.inicio ?? Date.now()) + atajo.espera - Date.now())) : undefined
     return () => {
+      sonidos.forEach(clearTimeout)
       clearTimeout(id)
       clearTimeout(prisa)
       clearTimeout(grito)
@@ -340,7 +350,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
   // Quién está en pantalla cuando nadie habla: ella en los minijuegos, él en el camino, el principal al final
   const deTurno: Host =
     fase === 'reglas' ? (['principal', 'ella', 'el', 'principal'] as const)[estado.paso % 4] : fase === 'pregunta' || fase === 'revelacion' || fase === 'listos' ? 'ella' : fase === 'fin' || fase === 'sala' || fase === 'batalla' ? 'principal' : 'el'
-  const enQuiz = (fase === 'pregunta' && sinReloj(pruebaActual(estado))) || (fase === 'batalla' && estado.golpes === null)
+  const enQuiz = (fase === 'pregunta' && sinPlazo(estado)) || (fase === 'batalla' && estado.golpes === null)
   const porSorpresa = fase === 'sorpresa' || (fase === 'camino' && !estado.movimientos.some((m) => m.por === 'dado'))
 
   return (
@@ -509,6 +519,14 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
           className="boton absolute right-[3%] top-[4%] !bg-crema !px-[1.6cqw] !py-[0.5cqw] !text-[1.6cqw] !text-noche"
         >
           {fase === 'reglas' ? tr('Saltar reglas') : fase === 'listos' ? tr('Empezar ya') : tr('Cerrar pregunta')}
+        </button>
+      )}
+      {fase === 'dados' && presentes(estado).some((j) => !estado.dados[j.codigo]) && (
+        <button
+          onClick={() => despachar({ tipo: 'cerrar', ahora: Date.now(), semilla: Math.random() })}
+          className="boton absolute bottom-[4%] right-[3%] !bg-crema !px-[1.6cqw] !py-[0.5cqw] !text-[1.6cqw] !text-noche"
+        >
+          {tr('Tirar por quien falta')}
         </button>
       )}
       {ensayo && !espejo && (

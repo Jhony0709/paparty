@@ -32,7 +32,8 @@ export function Batalla({ e, mudo }: { e: Estado; mudo?: boolean }) {
 
   useEffect(() => {
     if (!golpes?.length || mudo) return
-    const ids = golpes.map((_, i) => setTimeout(() => sfx('pop'), MS.antesDeGolpear + i * MS.golpe))
+    const ids = golpes.map((_, i) => setTimeout(() => sfx('golpe'), MS.antesDeGolpear + i * MS.golpe))
+    if (e.vida <= 0) ids.push(setTimeout(() => sfx('caida'), MS.antesDeGolpear + golpes.length * MS.golpe + 150))
     return () => ids.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [e.asalto, resuelta])

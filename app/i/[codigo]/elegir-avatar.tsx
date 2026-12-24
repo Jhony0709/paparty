@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { casilla, clasificacion, ganadores, pruebaActual } from '@/lib/partida/motor'
+import { ARRANQUE, arranque, casilla, clasificacion, ganadores, pruebaActual } from '@/lib/partida/motor'
 import { BATALLA, COLORES_MEMORIA, LADO_REJILLA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, enOrden, esDeMarcador, type Trivia } from '@/lib/partida/preguntas'
 import { META, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
@@ -9,6 +9,7 @@ import type { Estado } from '@/lib/sala/mensajes'
 import { FICHAS, rutaFicha } from '@/components/partida/piezas'
 import { mantenerDespierta } from '@/lib/util/despierta'
 import { tr } from '@/lib/textos'
+import { pip } from '@/lib/toque'
 import { FotoGanador } from './foto'
 import { Regalo } from './regalo'
 import { Agita, Cara, Equilibrio, liberarSensores, Sopla } from './sensores'
@@ -30,6 +31,7 @@ function Opciones({ p, orden, elegir }: { p: Trivia; orden: number[]; elegir: (i
         <button key={i} onClick={() => elegir(i)} className={`${OPCION} flex items-center bg-crema text-left text-noche ${p.fotos ? 'flex-col gap-1 !px-2 !py-2' : ''}`}>
           <span className="mr-3 text-oro [-webkit-text-stroke:1px_var(--color-noche)]">{'ABCD'[puesto]}</span>
           {p.fotos?.[i] ? <img src={p.fotos[i]} alt={p.opciones[i]} className="h-28 w-full rounded-xl object-cover" /> : p.opciones[i]}
+          {p.fotos?.[i] && p.rotulos && <span className="text-center text-base leading-tight">{p.opciones[i]}</span>}
         </button>
       ))}
     </div>
@@ -230,6 +232,7 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
 
   const mandar = (tipo: 'voto' | 'avatar' | 'tirar', valor = '') => {
     void mantenerDespierta()
+    pip('toque')
     setPendiente({ tipo, valor, ronda })
     canal.current?.enviar(mensaje(tipo, valor))
   }
@@ -249,6 +252,21 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
   const tele = useHoraTele(desfase)
   const sorpresa = ronda0?.sorpresa
   const abierto = Boolean(estado?.inicio != null && tele >= estado.inicio)
+  // «3, 2, 1» antes de cada juego con reloj, igual que en la tele
+  const hasta = estado && estado.fase === 'pregunta' && PROGRAMA[estado.pregunta] ? arranque(estado, pruebaActual(estado)) : null
+  const cuenta = hasta !== null && hasta > tele && hasta - tele <= ARRANQUE ? Math.ceil((hasta - tele) / 1000) : 0
+  useEffect(() => {
+    if (cuenta) pip('tic')
+  }, [cuenta])
+  const arranca = hasta !== null && tele >= hasta && tele - hasta < 600
+  useEffect(() => {
+    if (arranca) pip('ya')
+  }, [arranca])
+  // Al saberse el resultado, el celular también lo celebra o lo lamenta
+  const resultado = estado?.fase === 'revelacion' ? ((estado.ganados[codigo] ?? 0) > 0 ? 'bien' : 'mal') : estado?.fase === 'batalla' && estado.golpes ? (estado.golpes.includes(codigo) ? 'bien' : 'mal') : null
+  useEffect(() => {
+    if (resultado) pip(resultado)
+  }, [resultado, estado?.asalto, estado?.pregunta])
   const miCasilla = estado ? casilla(estado, codigo) : 0
   const puesto = estado ? clasificacion(estado).findIndex((j) => j.codigo === codigo) + 1 : 0
 
@@ -325,6 +343,9 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
             </button>
           )}
           <p className="text-lg opacity-80">{tr('Cuando todos toquen, empieza la de verdad.')}</p>
+          <button onClick={() => mandar('voto', 'otra')} className="rounded-full border-2 border-crema/70 px-6 py-3 text-xl font-semibold transition-transform duration-75 active:scale-95">
+            🔁 {tr('Practicar otra vez')}
+          </button>
         </>
       )}
 
@@ -365,12 +386,12 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
           ) : prueba.tipo === 'observa' ? (
             <>
               <p className="font-titulo text-2xl">{tr('¿Cuál NO se mueve en la tele?')}</p>
-              <div className="grid w-full max-w-sm gap-2" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
+              <div className="grid w-full max-w-sm gap-1" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
                 {estado.rejilla.map((emoji, i) => (
                   <button
                     key={i}
                     onClick={() => mandar('voto', String(i))}
-                    className="aspect-square rounded-2xl border-2 border-crema/60 bg-crema/10 text-3xl transition-transform duration-75 active:scale-90"
+                    className="aspect-square rounded-xl border-2 border-crema/60 bg-crema/10 text-2xl transition-transform duration-75 active:scale-90"
                   >
                     {emoji}
                   </button>
@@ -541,6 +562,11 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
             {miCasilla >= META ? tr('¡Llegaste a la plaza! ⭐') : tr('Te quedaste en {tramo}, casilla {n}', { tramo: tramoDe(miCasilla).toLowerCase(), n: miCasilla })}
           </p>
         </>
+      )}
+      {cuenta > 0 && (
+        <div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center bg-noche/75">
+          <span key={cuenta} className="cuenta-pop font-titulo text-[11rem] leading-none text-oro">{cuenta}</span>
+        </div>
       )}
     </main>
   )
