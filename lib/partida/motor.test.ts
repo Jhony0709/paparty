@@ -567,3 +567,19 @@ describe('modo ensayo', () => {
     batalla = []
   })
 })
+
+describe('batalla de prueba', () => {
+  it('se abre suelta desde el menú de minijuegos y al acabar vuelve a él', () => {
+    batalla = [{ tipo: 'trivia', texto: 'x?', opciones: ['a', 'b', 'c', 'd'], correcta: 0 }]
+    const solo = reducir(INICIAL, { tipo: 'llegada', invitado: { codigo: 'A', nombre: 'A' } })
+    let e = reducir(solo, { tipo: 'probarBatalla', ahora: 0, semilla: 0.4 })
+    expect(e).toMatchObject({ fase: 'batalla', taller: true, asalto: 0, vida: 3 })
+    expect(e.jugadores[0].avatar).toBe(1)
+    e = reducir(e, voto('A', '0', e.inicio!))
+    expect(e.golpes).toEqual(['A'])
+    expect(pasa(e)).toMatchObject({ fase: 'sala', taller: true })
+    expect(reducir(reducir(solo, { tipo: 'probarBatalla', ahora: 0, semilla: 0.4 }), { tipo: 'menu' }).fase).toBe('sala')
+    batalla = []
+    expect(reducir(solo, { tipo: 'probarBatalla', ahora: 0, semilla: 0.4 })).toBe(solo)
+  })
+})

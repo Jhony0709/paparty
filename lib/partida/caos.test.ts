@@ -62,5 +62,6 @@ describe('partidas caóticas', () => {
       for (let paso = 0; paso < 400 && e.fase !== 'fin'; paso++) e = empujar(e, r)
       expect(e.fase, `partida ${partida} no termina`).toBe('fin')
     }
-  })
+    // 150 partidas enteras, batalla incluida: en un computador lento pasan de los 5 s por defecto
+  }, 30000)
 })

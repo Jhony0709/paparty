@@ -79,6 +79,8 @@ export type Accion =
   | { tipo: 'probar'; ronda: number; ensayo: boolean; ahora: number; semilla: number }
   /** Modo minijuegos: deja el juego en curso y vuelve al menú */
   | { tipo: 'menu' }
+  /** Modo minijuegos: abre suelta la batalla final; al acabar se vuelve al menú */
+  | { tipo: 'probarBatalla'; ahora: number; semilla: number }
   /** Desde la tele: el final llegó a la clasificación */
   | { tipo: 'podio' }
   /** Modo ensayo: salta lo que queda de carrera y va directo a la batalla o al final */
@@ -378,6 +380,17 @@ function cerrarSorpresa(e: Estado, ahora: number, p: Prueba): Estado {
   return { ...e, fase: 'camino', ganados: cambio, posiciones, movimientos, tras: 'ronda', inicio, limite: inicio + tiempos(movimientos).total }
 }
 
+/** Modo minijuegos: los conectados, con los puntos a cero; quien aún no tiene personaje entra con el primero libre */
+function conPersonaje(e: Estado) {
+  const usados = new Set(presentes(e).map((j) => j.avatar))
+  return presentes(e).map((j) => {
+    if (j.avatar) return { ...j, puntos: 0 }
+    const avatar = [1, 2, 3, 4, 5, 6, 7, 8].find((n) => !usados.has(n)) ?? 1
+    usados.add(avatar)
+    return { ...j, avatar, puntos: 0 }
+  })
+}
+
 /** Modo minijuegos: de vuelta al menú, con los mismos jugadores */
 const alMenu = (e: Estado): Estado => ({ ...INICIAL, taller: true, jugadores: e.jugadores.map((j) => ({ ...j, puntos: 0 })), ausentes: e.ausentes })
 
@@ -431,14 +444,7 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
     case 'probar': {
       const q = programa[a.ronda]
       if (e.fase !== 'sala' || !q || !presentes(e).length) return e
-      // Quien aún no eligió personaje entra con el primero libre
-      const usados = new Set(presentes(e).map((j) => j.avatar))
-      const jugadores = presentes(e).map((j) => {
-        if (j.avatar) return { ...j, puntos: 0 }
-        const avatar = [1, 2, 3, 4, 5, 6, 7, 8].find((n) => !usados.has(n)) ?? 1
-        usados.add(avatar)
-        return { ...j, avatar, puntos: 0 }
-      })
+      const jugadores = conPersonaje(e)
       const base = { ...INICIAL, taller: true, jugadores, ensayados: a.ensayo ? [] : [q.tipo] }
       return abrirRonda(base, a.ronda, a.ahora, a.semilla, programa, dura)
     }
@@ -450,6 +456,9 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
       return a.a === 'batalla' ? alFinal(e, a.ahora, a.semilla, batalla, dura) : { ...e, fase: 'fin', limite: null, golpes: null }
     case 'podio':
       return e.fase === 'fin' && !e.podio ? { ...e, podio: true } : e
+    case 'probarBatalla':
+      if (e.fase !== 'sala' || !batalla.length || !presentes(e).length) return e
+      return alFinal({ ...INICIAL, taller: true, jugadores: conPersonaje(e) }, a.ahora, a.semilla, batalla, dura)
     case 'menu':
       return e.taller && e.fase !== 'sala' ? alMenu(e) : e
     case 'saltar':
@@ -544,10 +553,11 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
       }
       if (e.fase === 'batalla') {
         const b = batalla[e.asalto]
-        if (!b) return { ...e, fase: 'fin', limite: null }
+        const acaba = (): Estado => (e.taller ? alMenu(e) : { ...e, fase: 'fin', limite: null })
+        if (!b) return acaba()
         if (e.golpes === null) return cerrarAsalto(e, a.ahora, b)
         // Vencido, o ya no quedan preguntas: de cualquier modo se rinde
-        return e.vida <= 0 || e.asalto + 1 >= batalla.length ? { ...e, fase: 'fin', limite: null } : abrirAsalto(e, e.asalto + 1, a.ahora, a.semilla, batalla[e.asalto + 1])
+        return e.vida <= 0 || e.asalto + 1 >= batalla.length ? acaba() : abrirAsalto(e, e.asalto + 1, a.ahora, a.semilla, batalla[e.asalto + 1])
       }
       if (e.fase === 'pregunta') return cerrarPrueba(e, pruebaActual(e, programa), a.ahora)
       if (e.fase === 'revelacion' && e.taller) return alMenu(e)

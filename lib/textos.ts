@@ -58,6 +58,7 @@ const FRANCES: Record<string, string> = {
   'Ir a la partida': 'Aller à la partie',
   'Saltar a la batalla': 'Passer à la bataille',
   'Saltar al final': 'Passer à la fin',
+  'Batalla final contra Juanito': 'Bataille finale contre Juanito',
   Minijuegos: 'Mini-jeux',
   'Probar minijuegos': 'Essayer les mini-jeux',
   'Con práctica': 'Avec entraînement',

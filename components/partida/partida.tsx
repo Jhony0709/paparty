@@ -359,7 +359,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
               {taller ? tr('Minijuegos') : TITULO}
             </h1>
             {taller && (
-              <div className="absolute left-[19%] top-[24%] grid w-[76%] grid-cols-5 gap-[1cqw]">
+              <div className={`absolute left-[19%] top-[24%] grid w-[77%] gap-[0.9cqw] ${BATALLA.length ? 'grid-cols-6' : 'grid-cols-5'}`}>
                 {JUEGOS.map(({ tipo, ronda }) => (
                   <div key={tipo} className="flex flex-col items-center gap-[0.5cqw] rounded-[1.2cqw] bg-noche/85 px-[0.6cqw] py-[1cqw] text-crema">
                     <span className="text-[3cqw] leading-none">{EMOJI[tipo]}</span>
@@ -376,9 +376,22 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
                     ))}
                   </div>
                 ))}
-                <p className="col-span-5 rounded-full bg-noche/85 px-[1.4cqw] py-[0.4cqw] text-center text-[1.3cqw] text-crema">
-                  {jugadores.length ? tr('Elige un minijuego. Al terminar se vuelve aquí.') : tr('Conecta al menos un celular para probar.')}
-                </p>
+                {BATALLA.length > 0 && (
+                  <div className="col-start-6 row-span-2 row-start-1 flex flex-col items-center justify-center gap-[0.8cqw] rounded-[1.2cqw] bg-acento px-[0.6cqw] py-[1cqw] text-crema">
+                    <span className="text-[4cqw] leading-none">⚔️</span>
+                    <span className="text-center font-titulo text-[1.6cqw] leading-tight">{tr('Batalla final contra Juanito')}</span>
+                    <button
+                      disabled={!jugadores.length}
+                      onClick={() => despachar({ tipo: 'probarBatalla', ahora: Date.now(), semilla: Math.random() })}
+                      className="w-full rounded-full bg-crema px-[0.6cqw] py-[0.35cqw] text-[1.15cqw] font-semibold text-noche transition-transform duration-75 active:scale-95 disabled:opacity-40"
+                    >
+                      {tr('Jugar')}
+                    </button>
+                  </div>
+                )}
+                {!jugadores.length && (
+                  <p className="col-span-full rounded-full bg-noche/85 px-[1.4cqw] py-[0.4cqw] text-center text-[1.3cqw] text-crema">{tr('Conecta al menos un celular para probar.')}</p>
+                )}
               </div>
             )}
             {!taller && <Presentador pose={frase?.pose ?? 'reposo'} frase={frase?.texto || null} />}
