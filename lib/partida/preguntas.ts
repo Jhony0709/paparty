@@ -1,3 +1,5 @@
+import batallaFr from '../../data/batalla.fr.json'
+import batallaCo from '../../data/batalla.json'
 import programaFr from '../../data/preguntas.fr.json'
 import programaCo from '../../data/preguntas.json'
 import { elige } from '../edicion'
@@ -36,6 +38,11 @@ export type Prueba = (
 ) & { sorpresa?: Sorpresa }
 
 export const PROGRAMA = programa as Prueba[]
+export type Trivia = Extract<Prueba, { tipo: 'trivia' }>
+/** La batalla final: preguntas de la familia que se responden todos a la vez; cada acierto es un golpe a Juanito. Vacía = no hay batalla */
+export const BATALLA = elige<unknown>(batallaCo, batallaFr) as Trivia[]
+/** Las opciones en el orden en que salen en pantalla; el voto sigue siendo el índice original */
+export const enOrden = (p: Trivia, orden: number[]) => (orden.length === p.opciones.length ? orden : p.opciones.map((_, i) => i))
 
 /** La primera vez que sale cada tipo de minijuego se juega antes una de práctica, que no puntúa */
 export const ENSAYO: { [T in Prueba['tipo']]: Extract<Prueba, { tipo: T }> } = {

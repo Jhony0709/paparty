@@ -16,5 +16,5 @@ export default async function Mando({ params }: { params: Promise<{ codigo: stri
     return <CuentaAtras apertura={APERTURA.getTime()} saludo={tr('{nombre}, todavía no.', { nombre: invitado.nombre })} />
   }
 
-  return <ElegirAvatar codigo={invitado.codigo} nombre={invitado.nombre} />
+  return <ElegirAvatar codigo={invitado.codigo} nombre={invitado.nombre} regalo={invitado.regalo} />
 }

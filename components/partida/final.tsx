@@ -9,7 +9,7 @@ import { BOCA } from '@/lib/foto'
 import type { Jugador } from '@/lib/sala/mensajes'
 import { tr } from '@/lib/textos'
 import { Cine } from './cine'
-import { ENTRA, rutaFicha } from './piezas'
+import { ENTRA, Marco, rutaFicha } from './piezas'
 
 const VIDEO = (nombre: string, deEdicion = false) => `/video/${deEdicion && FR ? 'fr/' : ''}${nombre}.mp4`
 /** El mensaje especial grabado por la familia: si el archivo no existe, esa parte no sale */
@@ -46,7 +46,8 @@ function Marioneta({ src }: { src: string }) {
   const abre = useApertura()
   const corte = `${BOCA * 100}%`
   return (
-    <div className="relative aspect-square w-full overflow-hidden rounded-[2cqw] border-[0.8cqw] border-crema bg-[#3a0d12] shadow-[0_1.2cqw_2.4cqw_rgba(0,0,0,0.5)]">
+    <Marco>
+    <div className="relative aspect-square w-full overflow-hidden bg-[#3a0d12]">
       <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 0 ${100 - BOCA * 100}% 0)` }} />
       <img
         src={src}
@@ -55,6 +56,7 @@ function Marioneta({ src }: { src: string }) {
         style={{ clipPath: `inset(${corte} 0 0 0)`, transform: `translateY(${abre * 7}%)` }}
       />
     </div>
+    </Marco>
   )
 }
 
@@ -157,16 +159,20 @@ export function Final({
             {tr('¡Llegó un mensaje especial!')}
           </motion.p>
           <motion.div
-            className="relative aspect-video w-[58cqw] overflow-hidden rounded-[1.6cqw] border-[0.8cqw] border-crema bg-black shadow-[0_1.2cqw_2.4cqw_rgba(0,0,0,0.5)]"
+            className="w-[58cqw]"
             initial={{ scale: 0.7, rotate: 3 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={{ type: 'spring', bounce: 0.4, duration: 0.9 }}
           >
-            {paso === 'mensaje' ? (
-              <video src={MENSAJE} autoPlay playsInline controls onEnded={() => fin.current()} onError={() => fin.current()} className="h-full w-full object-contain" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-[10cqw]">💌</div>
-            )}
+            <Marco>
+              <div className="aspect-video w-full">
+                {paso === 'mensaje' ? (
+                  <video src={MENSAJE} autoPlay playsInline controls onEnded={() => fin.current()} onError={() => fin.current()} className="h-full w-full object-contain" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[10cqw]">💌</div>
+                )}
+              </div>
+            </Marco>
           </motion.div>
           {paso === 'mensaje' && (
             <button onClick={() => fin.current()} className="boton !bg-crema !px-[1.6cqw] !py-[0.5cqw] !text-[1.6cqw] !text-noche">

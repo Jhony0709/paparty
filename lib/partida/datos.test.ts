@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const leer = (ruta: string) => JSON.parse(readFileSync(new URL(`../../data/${ruta}`, import.meta.url), 'utf8'))
@@ -30,6 +30,21 @@ describe('contenido de las dos ediciones', () => {
   it('la edición francesa tiene las mismas frases y plantillas que la colombiana (las rondas pueden ser distintas)', () => {
     expect(Object.keys(leer('voces.fr.json')).sort()).toEqual(Object.keys(leer('voces.json')).sort())
     expect(Object.keys(leer('voces-invitado.fr.json')).sort()).toEqual(Object.keys(leer('voces-invitado.json')).sort())
+  })
+
+  it('las preguntas de la batalla final están completas y sus fotos existen', () => {
+    for (const s of EDICIONES) {
+      for (const [i, p] of leer(`batalla${s}.json`).entries()) {
+        const donde = `batalla${s}.json, pregunta ${i + 1}`
+        expect(p.tipo, donde).toBe('trivia')
+        expect(p.texto?.length, donde).toBeGreaterThan(3)
+        expect(p.opciones.length, donde).toBe(4)
+        expect(new Set(p.opciones).size, donde).toBe(4)
+        expect(p.correcta >= 0 && p.correcta < 4, donde).toBe(true)
+        if (p.fotos) expect(p.fotos.length, donde).toBe(4)
+        for (const foto of [...(p.fotos ?? []), ...(p.imagen ? [p.imagen] : [])]) expect(existsSync(new URL(`../../public${foto}`, import.meta.url)), `${donde}: ${foto}`).toBe(true)
+      }
+    }
   })
 
   it('toda frase tiene su tono, y todo juego su explicación de práctica y su entrada de ronda', () => {

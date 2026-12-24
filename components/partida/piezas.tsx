@@ -48,3 +48,12 @@ export function Barra({ inicio, limite }: { inicio: number; limite: number }) {
     </div>
   )
 }
+
+/** Marco navideño para las fotos de las preguntas, la foto de quien gana y el vídeo del mensaje */
+export function Marco({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`marco-navidad ${className}`}>
+      <div className="marco-dentro h-full w-full">{children}</div>
+    </div>
+  )
+}

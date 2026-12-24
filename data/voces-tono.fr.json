@@ -37,11 +37,12 @@
   "elige": "[excited, game show host] C’est Nina qui décide ! [warm, playful, to a child] Nina, regarde bien tout le monde… [mischievous] et montre qui tu veux.",
   "villano-atras": "[panicking, football commentator] Aïe aïe aïe ! [shouting, scandalized] Juanito a soufflé la bougie du premier ! [dramatic] En arrière !",
   "villano-adelante": "[stunned, breathless commentator] Je n’y crois pas ! [shouting, amazed] Juanito a foncé sur le dernier… [laughs] et l’a envoyé en avant !",
+  "batalla": "[alarmed, dramatic] Halte-là ! [indignant] Juanito ne laisse passer personne ! [rallying, like a boxing announcer] La famille, à vous de répondre : chaque bonne réponse… [shouting, excited] c’est un coup !",
+  "batalla-fin": "[shouting, euphoric, football commentator] C’est fini ! Juanito n’en peut plus ! [triumphant] La place est à la famille !",
   "final-juanito": "[surprised, delighted] Regardez qui revient ! [tender, amused] Juanito demande pardon… [laughing, warm] et il apporte même un cadeau !",
   "final-regalo": "[moved, warm, heartfelt] Le vrai cadeau… [slow, tender] c’est d’être tous ensemble. [joyful, bright] Joyeux Noël, la famille !",
   "final-fiesta": "[booming, overjoyed, veteran showman] Et maintenant, mes amis : [shouting, euphoric] que la fête commence ! [cheering]",
   "final-mensaje": "[surprised, gasps] Attendez, attendez ! [excited, conspiratorial] Vous avez aussi reçu un message spécial !",
-  "final-cierre": "[warm, heartfelt, slow] De notre part à tous… [joyful, booming] joyeux Noël à toute la famille ! [laughs warmly]",
   "llegada": [
     "[excited, veteran sports announcer] {nombre} est là ! [cheering] Quelle joie !",
     "[surprised, delighted] {nombre} est là ! [laughs] Il était temps !",

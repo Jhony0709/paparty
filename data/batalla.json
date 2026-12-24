@@ -1,0 +1,126 @@
+[
+  {
+    "texto": "¿Cuál de estas canciones formó parte del mix del equipo más numeroso del concurso de coreografías?",
+    "opciones": [
+      "Rock You!",
+      "La Mayonesa",
+      "Panguan Panguan",
+      "Cali Pachanguero"
+    ],
+    "correcta": 3,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿Qué animal fue el protagonista de la famosa frase «E'ta e' la majcota de acá», en Cartagena?",
+    "opciones": [
+      "El perro de la esquina",
+      "Una guacamaya",
+      "Una iguana",
+      "Un gato"
+    ],
+    "correcta": 2,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿Cuál era el código de vestimenta de la celebración de Navidad?",
+    "opciones": [
+      "Blanco",
+      "Rojo",
+      "Amarillo",
+      "Azul"
+    ],
+    "correcta": 0,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿Cuál de estas fotos es la real?",
+    "opciones": [
+      "La lechona",
+      "El pollo asado",
+      "La ensalada",
+      "La bandeja paisa"
+    ],
+    "fotos": [
+      "/arte/preguntas/comida-lechona.webp",
+      "/arte/preguntas/comida-pollo.webp",
+      "/arte/preguntas/comida-ensalada.webp",
+      "/arte/preguntas/comida-bandeja.webp"
+    ],
+    "correcta": 0,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿Cuántos días después del primer grupo llegaron Majo, Céline y Jhony al Club de la Policía?",
+    "opciones": [
+      "1 día",
+      "2 días",
+      "5 días",
+      "Día y medio"
+    ],
+    "correcta": 0,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿En qué monumento fue tomada esta foto?",
+    "imagen": "/arte/preguntas/cartagena.webp",
+    "opciones": [
+      "Castillo de San Felipe de Barajas",
+      "Castillo de San Fernando de Bocachica",
+      "Castillo Grande",
+      "Batería del Ángel San Rafael"
+    ],
+    "correcta": 0,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿Cuál fue el juego de mesa laaaaaargo que ganó Chevignon?",
+    "opciones": [
+      "Citadelles",
+      "Emblèmes",
+      "Courtisans",
+      "Regicide"
+    ],
+    "fotos": [
+      "/arte/preguntas/juego-citadelles.webp",
+      "/arte/preguntas/juego-emblemes.webp",
+      "/arte/preguntas/juego-courtisans.webp",
+      "/arte/preguntas/juego-regicide.webp"
+    ],
+    "correcta": 0,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿Cuál era el verdadero superpoder de Nety?",
+    "imagen": "/arte/preguntas/nety.webp",
+    "opciones": [
+      "Vigilar y cerrar la habitación",
+      "Apagar la televisión sin tocar el control",
+      "Asustar a Glausy y a Jhonny",
+      "Contarle absolutamente todo a Miryen"
+    ],
+    "correcta": 0,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "Cuando Nubia fue a buscar a Alfredo de novios, ¿qué respondió Roger al preguntarle dónde estaba su hermano?",
+    "opciones": [
+      "Está en una reunión muy importante con el señor del baño",
+      "Alfredo está cucando 💩",
+      "Salió a perseguir una gallina",
+      "Está escribiendo una carta de amor"
+    ],
+    "correcta": 1,
+    "tipo": "trivia"
+  },
+  {
+    "texto": "¿Cuál es la bebida que nunca puede faltar entre las preferencias de Esther?",
+    "opciones": [
+      "Vino Sansón",
+      "Viche del Pacífico",
+      "Arrechón del Pacífico",
+      "Tumbacatre"
+    ],
+    "correcta": 0,
+    "tipo": "trivia"
+  }
+]

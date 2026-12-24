@@ -8,15 +8,16 @@ import type { Invitado } from '@/lib/invitados'
 import { TITULO } from '@/lib/juego'
 import { FR } from '@/lib/edicion'
 import { tr } from '@/lib/textos'
-import { alCaminar, alExplicar, alFinal, alLlegar, alPreguntar, alRevelar, alSorprender, APURA, BIENVENIDA, enDados, enEspera, LISTOS, YA, type Frase } from '@/lib/partida/guion'
+import { alCaminar, alExplicar, alFinal, alLlegar, alPreguntar, alRevelar, alSorprender, APURA, BIENVENIDA, enBatalla, enDados, enEspera, LISTOS, YA, type Frase } from '@/lib/partida/guion'
 import { casilla, clasificacion, ganadores, INICIAL, presentes, pruebaActual, reducir, sinReloj, type Accion } from '@/lib/partida/motor'
-import { ENSAYO, PROGRAMA, ROTULO, type Prueba } from '@/lib/partida/preguntas'
+import { BATALLA, ENSAYO, PROGRAMA, ROTULO, type Prueba } from '@/lib/partida/preguntas'
 import { quienDice, type Host } from '@/lib/partida/reparto'
 import { tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import { Estado } from '@/lib/sala/mensajes'
 import { mantenerDespierta } from '@/lib/util/despierta'
 import { Ajustes } from './ajustes'
+import { Batalla } from './batalla'
 import { Final } from './final'
 import { ENTRA, Ficha } from './piezas'
 import { Presentador } from './presentador'
@@ -25,8 +26,6 @@ import { Dados, Sorpresa, VistaPrueba } from './pruebas'
 import { Tablero } from './tablero'
 
 const CLAVE = 'partida'
-// Las escenas finales con la familia son distintas en cada edición
-const CIERRE = `/video/${FR ? 'fr/' : ''}cierre.mp4`
 
 const SILENCIO = 14000
 const LATIDO = 8000
@@ -262,15 +261,16 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
     id = setTimeout(avanzar, Math.max(0, estado.limite - Date.now()) + 60)
     return () => clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estado.fase, estado.limite, estado.paso])
+  }, [estado.fase, estado.limite, estado.paso, estado.asalto])
 
   useEffect(() => {
-    const musica = { sala: 'sala', reglas: 'sala', listos: 'pregunta', pregunta: 'pregunta', revelacion: 'pregunta', dados: 'marcador', camino: 'marcador', sorpresa: 'marcador', fin: 'final' }
-    const efecto = { sala: null, reglas: estado.paso ? 'voto' : 'pregunta', listos: null, pregunta: 'pregunta', revelacion: 'redoble', dados: 'marcador', camino: null, sorpresa: 'pregunta', fin: 'victoria' }
+    const musica = { sala: 'sala', reglas: 'sala', listos: 'pregunta', pregunta: 'pregunta', revelacion: 'pregunta', dados: 'marcador', camino: 'marcador', sorpresa: 'marcador', batalla: 'pregunta', fin: 'final' }
+    const efecto = { sala: null, reglas: estado.paso ? 'voto' : 'pregunta', listos: null, pregunta: 'pregunta', revelacion: 'redoble', dados: 'marcador', camino: null, sorpresa: 'pregunta', batalla: estado.golpes === null ? (estado.asalto ? 'voto' : 'pregunta') : 'redoble', fin: 'victoria' }
     if (espejo) return
     const e = actual.current
     // Lo que va a sonar en un momento se baja ya, para que llegue a tiempo
     const proxima = e.pregunta + (e.fase === 'sala' ? 1 : 2)
+    if (e.fase === 'camino' || e.fase === 'batalla') precargar({ voz: ['batalla', 'batalla-fin', 'final-juanito', 'final-regalo', 'final-fiesta', 'final-mensaje'] })
     if (e.fase === 'sala' || e.fase === 'reglas') precargar({ voz: ['reglas-1', 'reglas-2', 'reglas-3', 'reglas-4', 'listos', 'ensayo-trivia', 'ensayo-memoria', 'ensayo-observa', 'ensayo-ppt', 'ensayo-estima', 'ensayo-pulso', 'ensayo-agita', 'ensayo-sopla', 'ensayo-equilibrio', 'ensayo-cara'] })
     precargar({ voz: [proxima <= PROGRAMA.length ? `ronda-${proxima}` : 'gana-empate', enDados(e).voz, 'atajo', 'rodadero', 'mis-aguinaldos', PROGRAMA[e.pregunta]?.sorpresa?.tipo ?? 'atajo'] })
     ponerMusica(musica[estado.fase])
@@ -288,10 +288,12 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
       dados: enDados,
       camino: null,
       sorpresa: alSorprender,
+      batalla: (x: Estado) => enBatalla(x, BATALLA.length),
       fin: alFinal,
     }[estado.fase]
     // En el resultado habla sobre el final del redoble
-    const id = guion ? setTimeout(() => decir(guion(e), true), estado.fase === 'revelacion' ? 1500 : 500) : undefined
+    const dicho = guion ? guion(e) : null
+    const id = dicho ? setTimeout(() => decir(dicho, true), estado.fase === 'revelacion' ? 1500 : 500) : undefined
     const prisa =
       estado.fase === 'pregunta' && e.limite && tipo === 'observa'
         ? setTimeout(() => {
@@ -312,7 +314,7 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
       clearTimeout(salto)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estado.fase, estado.pregunta, estado.paso, estado.ensayo, espejo])
+  }, [estado.fase, estado.pregunta, estado.paso, estado.ensayo, estado.asalto, estado.golpes === null, espejo])
 
   const { fase } = estado
   // El epílogo se ve una vez cada vez que termina una partida
@@ -320,20 +322,15 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
   const [anuncio, setAnuncio] = useState(true)
   // La foto que se toma quien gana, para la escena del regalo; solo vive en esta tele
   const [foto, setFoto] = useState<string | null>(null)
-  // La despedida solo se ofrece si su vídeo existe
-  const [hayCierre, setHayCierre] = useState(false)
-  const [despedida, setDespedida] = useState(false)
   useEffect(() => {
     if (fase !== 'fin') {
       setCineVisto(false)
-      setDespedida(false)
       setFoto(null)
       setAnuncio(true)
       return
     }
-    fetch(CIERRE, { method: 'HEAD' })
-      .then((r) => setHayCierre(r.ok))
-      .catch(() => setHayCierre(false))
+    // Si la tele se recarga con la clasificación ya en pantalla, no se repiten las escenas
+    if (actual.current.podio) setCineVisto(true)
   }, [fase])
   // En la sala solo se ven los conectados; en plena partida siguen todos, atenuados si se desconectan
   const jugadores = fase === 'sala' ? presentes(estado) : estado.jugadores
@@ -341,8 +338,8 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
   const enCamino = fase === 'dados' || fase === 'camino' || fase === 'sorpresa'
   // Quién está en pantalla cuando nadie habla: ella en los minijuegos, él en el camino, el principal al final
   const deTurno: Host =
-    fase === 'reglas' ? (['principal', 'ella', 'el', 'principal'] as const)[estado.paso % 4] : fase === 'pregunta' || fase === 'revelacion' || fase === 'listos' ? 'ella' : fase === 'fin' || fase === 'sala' ? 'principal' : 'el'
-  const enQuiz = fase === 'pregunta' && sinReloj(pruebaActual(estado))
+    fase === 'reglas' ? (['principal', 'ella', 'el', 'principal'] as const)[estado.paso % 4] : fase === 'pregunta' || fase === 'revelacion' || fase === 'listos' ? 'ella' : fase === 'fin' || fase === 'sala' || fase === 'batalla' ? 'principal' : 'el'
+  const enQuiz = (fase === 'pregunta' && sinReloj(pruebaActual(estado))) || (fase === 'batalla' && estado.golpes === null)
   const porSorpresa = fase === 'sorpresa' || (fase === 'camino' && !estado.movimientos.some((m) => m.por === 'dado'))
 
   return (
@@ -424,6 +421,8 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
         {fase === 'listos' && <Listos key={`listos-${estado.pregunta}`} e={estado} />}
         {(fase === 'pregunta' || fase === 'revelacion') && <VistaPrueba key={`prueba-${estado.pregunta}-${estado.ensayo}`} e={estado} />}
 
+        {fase === 'batalla' && <Batalla key="batalla" e={estado} mudo={espejo} />}
+
         {enCamino && (
           <motion.div key="camino" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={ENTRA}>
             <Tablero estado={estado} />
@@ -452,7 +451,10 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
                     foto={foto}
                     decir={(voz) => !espejo && decir({ texto: '', pose: 'celebra', voz })}
                     alPaso={setAnuncio}
-                    alTerminar={() => setCineVisto(true)}
+                    alTerminar={() => {
+                      setCineVisto(true)
+                      despachar({ tipo: 'podio' })
+                    }}
                   />
                 </motion.div>
               )}
@@ -483,28 +485,6 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
             <button onClick={() => volverASala('reiniciar')} className="boton absolute right-[4%] top-[5%] !text-[2.2cqw]">
               {tr('Jugar otra vez')}
             </button>
-            {cineVisto && hayCierre && (
-              <button
-                onClick={() => {
-                  setDespedida(true)
-                  decir({ texto: '', pose: 'celebra', voz: 'final-cierre' }, true)
-                }}
-                className="boton absolute right-[4%] top-[15%] !bg-crema !text-[1.8cqw] !text-noche"
-              >
-                {tr('Despedida')}
-              </button>
-            )}
-            {despedida && (
-              <motion.div className="absolute inset-0 z-10 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>
-                <video src={CIERRE} autoPlay muted playsInline onError={() => setDespedida(false)} className="capa" />
-                <motion.h2 className="titulo absolute inset-x-0 bottom-[8%] text-center !text-[8cqw]" initial={{ opacity: 0, y: '20%' }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.5, duration: 0.9 }}>
-                  {tr('¡Feliz Navidad!')}
-                </motion.h2>
-                <button onClick={() => setDespedida(false)} className="absolute right-[3%] top-[4%] rounded-full bg-noche/70 px-[1.4cqw] py-[0.4cqw] text-[1.4cqw] font-semibold text-crema">
-                  {tr('Volver')}
-                </button>
-              </motion.div>
-            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -522,7 +502,7 @@ export function Partida({ invitados, taller = false }: { invitados: Invitado[]; 
           {tr('← Minijuegos')}
         </button>
       )}
-      {!estado.taller && fase !== 'sala' && fase !== 'fin' && fase !== 'reglas' && (
+      {!estado.taller && fase !== 'sala' && fase !== 'fin' && fase !== 'reglas' && fase !== 'batalla' && (
         // La velita se va gastando con las rondas: es el reloj de la partida
         <div className="absolute left-[1.6%] top-[2%] flex flex-col items-center">
           <img src={`/arte/vela/${Math.min(4, 1 + Math.floor((estado.pregunta * 4) / PROGRAMA.length))}.webp`} alt="" className="h-[8cqw]" />

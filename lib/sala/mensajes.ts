@@ -19,7 +19,7 @@ const Movimiento = z.object({
 
 export const Estado = z.object({
   /** reglas = explicación inicial · listos = tras la práctica, esperando a que todos confirmen · pregunta = minijuego en curso · revelacion = su resultado · dados · camino = fichas moviéndose · sorpresa */
-  fase: z.enum(['sala', 'reglas', 'pregunta', 'listos', 'revelacion', 'dados', 'camino', 'sorpresa', 'fin']),
+  fase: z.enum(['sala', 'reglas', 'pregunta', 'listos', 'revelacion', 'dados', 'camino', 'sorpresa', 'batalla', 'fin']),
   jugadores: z.array(Jugador),
   /** Ronda en curso: índice del programa */
   pregunta: z.number().int(),
@@ -55,6 +55,16 @@ export const Estado = z.object({
   paso: z.number().default(0),
   /** Modo minijuegos: se elige un juego suelto desde la tele y al acabar se vuelve al menú, sin tablero */
   taller: z.boolean().default(false),
+  /** Quiz: en qué orden salen las opciones en pantalla (índices de la pregunta), barajado en cada partida */
+  orden: z.array(z.number()).default([]),
+  /** Batalla final contra Juanito: pregunta en curso, vida que le queda y con cuánta empezó */
+  asalto: z.number().default(0),
+  vida: z.number().default(0),
+  vidaMax: z.number().default(0),
+  /** Batalla: quiénes acertaron la pregunta que se acaba de cerrar, en orden de golpe; `null` mientras se responde */
+  golpes: z.array(z.string()).nullable().default(null),
+  /** El final ya llegó a la clasificación: los celulares pueden abrir su regalo */
+  podio: z.boolean().default(false),
 })
 export type Estado = z.infer<typeof Estado>
 

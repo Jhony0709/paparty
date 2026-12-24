@@ -3,10 +3,10 @@
 import { motion } from 'motion/react'
 import { MEMORIA, mayoria, presentes, pruebaActual, sinReloj } from '@/lib/partida/motor'
 import { FR } from '@/lib/edicion'
-import { COLORES_MEMORIA, CUENTA, LADO_REJILLA, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, type Prueba, esDeMarcador, GESTOS, PUNTOS_GESTO, type DeMarcador } from '@/lib/partida/preguntas'
+import { COLORES_MEMORIA, CUENTA, LADO_REJILLA, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, type Prueba, type Trivia as TriviaP, enOrden, esDeMarcador, GESTOS, PUNTOS_GESTO, type DeMarcador } from '@/lib/partida/preguntas'
 import type { Estado } from '@/lib/sala/mensajes'
 import { tr } from '@/lib/textos'
-import { Barra, COMPLICE, ENTRA, Ficha, rutaFicha, useAhora } from './piezas'
+import { Barra, COMPLICE, ENTRA, Ficha, Marco, rutaFicha, useAhora } from './piezas'
 
 export const MANO: Record<string, string> = { piedra: '✊', papel: '✋', tijera: '✌️' }
 const signo = (n: number) => (n > 0 ? `+${n}` : `${n}`)
@@ -101,23 +101,26 @@ function Observa({ e }: { e: Estado }) {
   )
 }
 
-function Trivia({ e, p }: { e: Estado; p: Extract<Prueba, { tipo: 'trivia' }> }) {
-  const revelada = e.fase === 'revelacion'
+/** Opciones de un quiz, en el orden barajado de esta partida. `revelada`: ya se enseña cuál era y cuántos la eligieron */
+export function Trivia({ e, p, revelada = e.fase === 'revelacion', estrecho = false }: { e: Estado; p: TriviaP; revelada?: boolean; estrecho?: boolean }) {
   const votos = (i: number) => Object.values(e.votos).filter((v) => Number(v) === i).length
+  const orden = enOrden(p, e.orden)
   // Cuando lo que se elige es una foto, las cuatro van en fila con su letra
   if (p.fotos?.length) {
     return (
-      <ol className="mt-[1.6cqw] grid w-[86%] grid-cols-4 gap-[1cqw]">
-        {p.fotos.map((foto, i) => (
+      <ol className={`mt-[1.6cqw] grid grid-cols-4 gap-[1.4cqw] ${estrecho ? 'w-full' : 'w-[86%]'}`}>
+        {orden.map((i, puesto) => (
           <motion.li
-            key={foto}
-            animate={{ opacity: revelada && i !== p.correcta ? 0.35 : 1, scale: revelada && i === p.correcta ? 1.05 : 1 }}
+            key={i}
+            animate={{ opacity: revelada && i !== p.correcta ? 0.35 : 1, scale: revelada && i === p.correcta ? 1.06 : 1 }}
             transition={ENTRA}
-            className={`flex flex-col items-center gap-[0.4cqw] rounded-[1cqw] p-[0.6cqw] text-noche ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}
+            className="flex flex-col items-center gap-[0.5cqw]"
           >
-            <img src={foto} alt="" className="h-[19cqw] w-full rounded-[0.6cqw] object-cover" />
-            <span className="font-titulo text-[2.2cqw] leading-none">
-              {'ABCD'[i]}
+            <Marco className="w-full">
+              <img src={p.fotos![i]} alt="" className={`w-full object-cover ${estrecho ? 'h-[13.5cqw]' : 'h-[19cqw]'}`} />
+            </Marco>
+            <span className={`rounded-full px-[1.2cqw] font-titulo text-[2cqw] leading-tight text-noche ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}>
+              {'ABCD'[puesto]}
               {revelada && ` · ${votos(i)}`}
             </span>
           </motion.li>
@@ -126,19 +129,23 @@ function Trivia({ e, p }: { e: Estado; p: Extract<Prueba, { tipo: 'trivia' }> })
     )
   }
   return (
-    <div className={`mt-[2.2cqw] flex items-center justify-center gap-[2cqw] ${p.imagen ? 'w-[88%]' : 'w-[68%]'}`}>
-      {p.imagen && <img src={p.imagen} alt="" className="h-[21cqw] max-w-[36cqw] rounded-[1cqw] border-[0.4cqw] border-crema object-cover" />}
-      <ol className={`grid flex-1 gap-[1.1cqw] ${p.imagen ? 'grid-cols-1' : 'grid-cols-2'}`}>
-        {p.opciones.map((opcion, i) => (
+    <div className={`mt-[2.2cqw] flex items-center justify-center gap-[2.4cqw] ${estrecho ? 'w-full' : p.imagen ? 'w-[88%]' : 'w-[68%]'}`}>
+      {p.imagen && (
+        <Marco className="shrink-0">
+          <img src={p.imagen} alt="" className={`object-cover ${estrecho ? 'h-[16cqw] max-w-[17cqw]' : 'h-[21cqw] max-w-[34cqw]'}`} />
+        </Marco>
+      )}
+      <ol className={`grid flex-1 gap-[1cqw] ${p.imagen ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        {orden.map((i, puesto) => (
           <motion.li
-            key={opcion}
+            key={i}
             animate={{ opacity: revelada && i !== p.correcta ? 0.35 : 1, scale: revelada && i === p.correcta ? 1.04 : 1 }}
             transition={ENTRA}
-            className={`flex items-center gap-[1.2cqw] rounded-[1cqw] px-[1.6cqw] text-left text-noche ${p.imagen ? 'py-[0.5cqw]' : 'py-[0.8cqw]'} ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}
+            className={`flex items-center gap-[1.2cqw] rounded-[1cqw] px-[1.4cqw] text-left text-noche ${p.imagen || estrecho ? 'py-[0.5cqw]' : 'py-[0.8cqw]'} ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}
           >
-            <span className="font-titulo text-[2.8cqw]">{'ABCD'[i]}</span>
-            <span className={`flex-1 font-semibold leading-tight ${p.imagen ? 'text-[1.8cqw]' : 'text-[2.1cqw]'}`}>{opcion}</span>
-            {revelada && <span className="font-titulo text-[2.4cqw]">{votos(i)}</span>}
+            <span className={`font-titulo ${estrecho ? 'text-[2.2cqw]' : 'text-[2.8cqw]'}`}>{'ABCD'[puesto]}</span>
+            <span className={`flex-1 font-semibold leading-tight ${estrecho ? 'text-[1.5cqw]' : p.imagen ? 'text-[1.8cqw]' : 'text-[2.1cqw]'}`}>{p.opciones[i]}</span>
+            {revelada && <span className="font-titulo text-[2.2cqw]">{votos(i)}</span>}
           </motion.li>
         ))}
       </ol>
@@ -254,9 +261,11 @@ export function VistaPrueba({ e }: { e: Estado }) {
   const hablando = e.fase === 'pregunta' && ahora < (e.inicio ?? 0) && p.tipo !== 'memoria' && !(p.tipo === 'ppt' && e.subronda > 0)
   // En piedra, papel o tijera se enseñan las manos de la subronda que acaba de cerrarse
   const manos = p.tipo !== 'ppt' ? null : e.fase === 'revelacion' || ahora < (e.inicio ?? 0) ? e.manos : null
+  // Zona segura: con fotos, todo se corre a la derecha de la esquina donde está quien presenta, para que no las tape
+  const conFoto = p.tipo === 'trivia' && Boolean(p.imagen || p.fotos?.length)
   return (
     <motion.div
-      className="absolute inset-0 flex flex-col items-center px-[6%] pt-[5%] text-center"
+      className={`absolute inset-0 flex flex-col items-center pt-[5%] text-center ${conFoto ? 'pl-[18%] pr-[5%]' : 'px-[6%]'}`}
       initial={{ opacity: 0, y: '3%' }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}

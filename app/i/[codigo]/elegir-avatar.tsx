@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { casilla, clasificacion, ganadores, pruebaActual } from '@/lib/partida/motor'
-import { COLORES_MEMORIA, LADO_REJILLA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, esDeMarcador } from '@/lib/partida/preguntas'
+import { BATALLA, COLORES_MEMORIA, LADO_REJILLA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, enOrden, esDeMarcador, type Trivia } from '@/lib/partida/preguntas'
 import { META, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import type { Estado } from '@/lib/sala/mensajes'
@@ -10,6 +10,7 @@ import { FICHAS, rutaFicha } from '@/components/partida/piezas'
 import { mantenerDespierta } from '@/lib/util/despierta'
 import { tr } from '@/lib/textos'
 import { FotoGanador } from './foto'
+import { Regalo } from './regalo'
 import { Agita, Cara, Equilibrio, liberarSensores, Sopla } from './sensores'
 
 // La tele repite su estado cada 8 s: si pasa más de esto sin oírla, el celular vuelve a anunciarse
@@ -20,6 +21,20 @@ const OPCION =
 
 const MANO: Record<string, string> = { piedra: '✊', papel: '✋', tijera: '✌️' }
 const MIRA = <p className="text-xl opacity-80">{tr(tr('Mira la tele 👀'))}</p>
+
+/** Botones de un quiz, en el mismo orden barajado que enseña la tele; se manda el índice original */
+function Opciones({ p, orden, elegir }: { p: Trivia; orden: number[]; elegir: (i: number) => void }) {
+  return (
+    <div className={`grid w-full max-w-md gap-3 ${p.fotos ? 'grid-cols-2' : ''}`}>
+      {enOrden(p, orden).map((i, puesto) => (
+        <button key={i} onClick={() => elegir(i)} className={`${OPCION} flex items-center bg-crema text-left text-noche ${p.fotos ? 'flex-col gap-1 !px-2 !py-2' : ''}`}>
+          <span className="mr-3 text-oro [-webkit-text-stroke:1px_var(--color-noche)]">{'ABCD'[puesto]}</span>
+          {p.fotos?.[i] ? <img src={p.fotos[i]} alt={p.opciones[i]} className="h-28 w-full rounded-xl object-cover" /> : p.opciones[i]}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /** Hora de la tele vista desde el celular. `desfase` = reloj del celular − reloj de la tele */
 function useHoraTele(desfase: number) {
@@ -136,7 +151,7 @@ function Memoria({ secuencia, enviar }: { secuencia: number[]; enviar: (a: strin
   )
 }
 
-export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: string }) {
+export function ElegirAvatar({ codigo, nombre, regalo }: { codigo: string; nombre: string; regalo?: string }) {
   const [estado, setEstado] = useState<Estado | null>(null)
   const canal = useRef<Canal | null>(null)
   const [desfase, setDesfase] = useState(0)
@@ -197,7 +212,7 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
       : tipo === 'tirar'
         ? ({ tipo, codigo } as const)
         : ({ tipo, codigo, avatar: Number(valor) } as const)
-  const ronda = estado ? `${estado.fase}-${estado.pregunta}-${estado.subronda}-${estado.ensayo}` : ''
+  const ronda = estado ? `${estado.fase}-${estado.pregunta}-${estado.subronda}-${estado.ensayo}-${estado.asalto}` : ''
   const confirmado =
     !pendiente ||
     pendiente.ronda !== ronda ||
@@ -342,14 +357,7 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
           ) : !abierto ? (
             <p className="font-titulo text-3xl">{prueba.tipo === 'memoria' ? tr('Memoriza los colores en la tele 👀') : tr('Escucha la explicación en la tele 👀')}</p>
           ) : prueba.tipo === 'trivia' ? (
-            <div className="grid w-full max-w-md gap-3">
-              {prueba.opciones.map((opcion, i) => (
-                <button key={opcion} onClick={() => mandar('voto', String(i))} className={`${OPCION} flex items-center bg-crema text-left text-noche`}>
-                  <span className="mr-3 text-oro [-webkit-text-stroke:1px_var(--color-noche)]">{'ABCD'[i]}</span>
-                  {prueba.fotos?.[i] ? <img src={prueba.fotos[i]} alt={opcion} className="h-20 flex-1 rounded-xl object-cover" /> : opcion}
-                </button>
-              ))}
-            </div>
+            <Opciones p={prueba} orden={estado.orden} elegir={(i) => mandar('voto', String(i))} />
           ) : prueba.tipo === 'memoria' ? (
             <Memoria key={ronda} secuencia={estado.secuencia} enviar={(a) => mandar('voto', a)} />
           ) : prueba.tipo === 'estima' ? (
@@ -492,10 +500,40 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
         </>
       )}
 
-      {estado && yo && estado.fase === 'fin' && ganadores(estado)[0]?.codigo === codigo && (
+      {estado && yo && estado.fase === 'batalla' && BATALLA[estado.asalto] && (
+        <>
+          <p className="rounded-full bg-acento px-4 py-1 font-titulo text-lg">{tr('¡Batalla final!')}</p>
+          {estado.golpes !== null ? (
+            estado.golpes.includes(codigo) ? (
+              <p className="font-titulo text-5xl text-oro">{tr('¡Golpe! 💥')}</p>
+            ) : (
+              <p className="font-titulo text-3xl">{miVoto ? tr('Fallaste… ¡a la próxima!') : tr('Mira la tele 👀')}</p>
+            )
+          ) : miVoto ? (
+            <p className="text-xl opacity-80">{tr('Enviado. Mira la tele 👀')}</p>
+          ) : esperando ? (
+            <p className="text-xl opacity-80">{tr('Enviando…')}</p>
+          ) : !abierto ? (
+            <p className="font-titulo text-3xl">{tr('Escucha la explicación en la tele 👀')}</p>
+          ) : (
+            <>
+              <p className="font-titulo text-2xl">{BATALLA[estado.asalto].texto}</p>
+              <Opciones p={BATALLA[estado.asalto]} orden={estado.orden} elegir={(i) => mandar('voto', String(i))} />
+            </>
+          )}
+        </>
+      )}
+
+      {estado && yo && estado.fase === 'fin' && estado.podio && (
+        <>
+          <p className="font-titulo text-5xl text-oro">{puesto}º</p>
+          <Regalo nombre={nombre} mensaje={regalo} />
+        </>
+      )}
+      {estado && yo && estado.fase === 'fin' && !estado.podio && ganadores(estado)[0]?.codigo === codigo && (
         <FotoGanador enviar={(imagen) => canal.current?.enviar({ tipo: 'foto', codigo, imagen })} />
       )}
-      {estado && yo && estado.fase === 'fin' && ganadores(estado)[0]?.codigo !== codigo && (
+      {estado && yo && estado.fase === 'fin' && !estado.podio && ganadores(estado)[0]?.codigo !== codigo && (
         <>
           <p className="text-xl opacity-80">{tr('Resultado final')}</p>
           <p className="font-titulo text-7xl text-oro">{puesto}º</p>

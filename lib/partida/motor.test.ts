@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bonosDe, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, type Accion } from './motor'
-import { REGLAS, type Prueba } from './preguntas'
+import { bonosDe, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
+import { REGLAS, type Prueba, type Trivia } from './preguntas'
 import { avanzar, empujar, ESCALERAS, META, RODADEROS } from './tablero'
 
 type E = typeof INICIAL
@@ -9,7 +9,8 @@ const MEMORIA: Prueba = { tipo: 'memoria', texto: 'x', pasos: 4 }
 const OBSERVA: Prueba = { tipo: 'observa', texto: 'x' }
 const PPT: Prueba = { tipo: 'ppt', texto: 'x' }
 let programa: Prueba[] = [TRIVIA, TRIVIA]
-const reducir = (e: E, a: Accion) => reducirCon(e, a, programa)
+let batalla: Trivia[] = []
+const reducir = (e: E, a: Accion) => reducirCon(e, a, programa, undefined, batalla)
 const jugar = (acciones: Accion[], desde: E = INICIAL) => acciones.reduce(reducir, desde)
 const voto = (codigo: string, a: string, ahora = 0): Accion => ({ tipo: 'votar', codigo, a, ahora })
 const tiempo = (e: E): Accion => ({ tipo: 'tiempo', ahora: e.limite ?? 0, semilla: 0.3 })
@@ -479,5 +480,68 @@ describe('decide Nina', () => {
     const e = hastaSorpresa()
     expect(reducir(e, { tipo: 'elegir', ahora: e.inicio! })).toMatchObject({ fase: 'camino', ganados: {}, movimientos: [] })
     expect(reducir(e, { tipo: 'elegir', codigo: 'Z', ahora: e.inicio! })).toBe(e)
+  })
+})
+
+describe('batalla final contra Juanito', () => {
+  const P = (correcta: number): Trivia => ({ tipo: 'trivia', texto: 'x?', opciones: ['a', 'b', 'c', 'd'], correcta })
+  /** Termina la carrera (una sola ronda) y devuelve el estado al acabar el camino */
+  const trasLaCarrera = (preguntas: Trivia[]) => {
+    programa = [TRIVIA]
+    batalla = preguntas
+    let e = reducir({ ...sala, ensayados: TIPOS }, { tipo: 'probar', ronda: 0, ensayo: false, ahora: 0, semilla: 0.3 })
+    e = jugar([voto('A', '2'), voto('B', '2'), voto('C', '2')], { ...e, taller: false })
+    e = jugar([tirar('A', 1), tirar('B', 1), tirar('C', 1)], pasa(e))
+    return pasa(e)
+  }
+
+  it('sin preguntas de batalla la partida acaba como siempre', () => {
+    expect(trasLaCarrera([]).fase).toBe('fin')
+    batalla = []
+  })
+
+  it('cada acierto es un golpe; al cerrar la pregunta se descuenta la vida y se pasa a la siguiente', () => {
+    let e = trasLaCarrera([P(1), P(2), P(0)])
+    expect(e).toMatchObject({ fase: 'batalla', asalto: 0, golpes: null, vida: vidaDeJuanito(3, 3), vidaMax: 5 })
+    expect([...e.orden].sort()).toEqual([0, 1, 2, 3])
+    e = jugar([voto('A', '1', e.inicio!), voto('B', '3', e.inicio!)], e)
+    expect(e.golpes).toBeNull()
+    e = reducir(e, voto('C', '1', e.inicio!))
+    expect(e).toMatchObject({ golpes: ['A', 'C'], vida: 3, toques: { A: 1, C: 1 } })
+    expect(reducir(e, voto('B', '1', e.inicio!))).toBe(e)
+    e = pasa(e)
+    expect(e).toMatchObject({ fase: 'batalla', asalto: 1, golpes: null, votos: {} })
+    batalla = []
+  })
+
+  it('se acaba cuando Juanito se queda sin vida o no quedan preguntas, y la tele puede cerrar sin esperar', () => {
+    let e = trasLaCarrera([P(0), P(0)])
+    expect(e.vidaMax).toBe(3)
+    e = jugar([voto('A', '0', e.inicio!), voto('B', '0', e.inicio!), voto('C', '0', e.inicio!)], e)
+    expect(e.vida).toBe(0)
+    expect(pasa(e).fase).toBe('fin')
+
+    e = trasLaCarrera([P(0), P(0)])
+    e = reducir(reducir(e, voto('A', '1', e.inicio!)), { tipo: 'cerrar', ahora: e.inicio!, semilla: 0.2 })
+    expect(e).toMatchObject({ golpes: [], vida: 3 })
+    e = pasa(e)
+    e = pasa(reducir(e, { tipo: 'cerrar', ahora: e.inicio!, semilla: 0.2 }))
+    expect(e).toMatchObject({ fase: 'fin', vida: 3 })
+    expect(reducir(e, { tipo: 'podio' }).podio).toBe(true)
+    batalla = []
+  })
+})
+
+describe('quiz barajado', () => {
+  it('las opciones salen en otro orden pero el voto sigue siendo el índice original', () => {
+    programa = [TRIVIA]
+    const ordenes = new Set<string>()
+    for (const semilla of [0.11, 0.35, 0.58, 0.77, 0.93]) {
+      const e = reducir({ ...sala, ensayados: TIPOS }, { tipo: 'probar', ronda: 0, ensayo: false, ahora: 0, semilla })
+      expect([...e.orden].sort()).toEqual([0, 1, 2, 3])
+      ordenes.add(e.orden.join(''))
+      expect(pasa(jugar([voto('A', '2'), voto('B', '0'), voto('C', '1')], e)).fase).not.toBe('pregunta')
+    }
+    expect(ordenes.size).toBeGreaterThan(1)
   })
 })

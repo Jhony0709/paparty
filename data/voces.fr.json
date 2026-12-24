@@ -41,9 +41,10 @@
   "elige": "C’est Nina qui décide ! Nina, regarde bien tout le monde… et montre qui tu veux.",
   "villano-atras": "Aïe aïe aïe ! Juanito a soufflé la bougie du premier ! En arrière !",
   "villano-adelante": "Je n’y crois pas ! Juanito a foncé sur le dernier… et l’a envoyé en avant !",
+  "batalla": "Halte-là ! Juanito ne laisse passer personne ! La famille, à vous de répondre : chaque bonne réponse… c’est un coup !",
+  "batalla-fin": "C’est fini ! Juanito n’en peut plus ! La place est à la famille !",
   "final-juanito": "Regardez qui revient ! Juanito demande pardon… et il apporte même un cadeau !",
   "final-regalo": "Le vrai cadeau… c’est d’être tous ensemble. Joyeux Noël, la famille !",
   "final-fiesta": "Et maintenant, mes amis : que la fête commence !",
-  "final-mensaje": "Attendez, attendez ! Vous avez aussi reçu un message spécial !",
-  "final-cierre": "De notre part à tous… joyeux Noël à toute la famille !"
+  "final-mensaje": "Attendez, attendez ! Vous avez aussi reçu un message spécial !"
 }

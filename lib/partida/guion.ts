@@ -69,6 +69,12 @@ export function alRevelar(e: Estado): Frase {
   return mejores.length === 1 ? de(e.pregunta % 2 ? 'mejor2' : 'mejor', mejores[0].nombre, 'celebra') : fija('empate-prueba')
 }
 
+/** Batalla final: se presenta al empezar y se celebra cuando Juanito cae (o se rinde al acabarse las preguntas) */
+export function enBatalla(e: Estado, preguntas: number): Frase | null {
+  if (e.golpes === null) return e.asalto === 0 ? fija('batalla') : null
+  return e.vida <= 0 || e.asalto + 1 >= preguntas ? fija('batalla-fin', 'celebra') : null
+}
+
 export const alSorprender = (e: Estado, programa: Prueba[] = PROGRAMA): Frase => fija(programa[e.pregunta].sorpresa!.tipo)
 
 export function alFinal(e: Estado): Frase {
