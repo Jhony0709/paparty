@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "nombre": "Jhonny",
+    "codigo": "KC4CU9",
+    "avatar": 6
+  },
+  {
+    "nombre": "Céline",
+    "codigo": "XPXH5P",
+    "avatar": 5
+  },
+  {
+    "nombre": "Jéremy",
+    "codigo": "QGXEQF",
+    "avatar": 4
+  },
+  {
+    "nombre": "Glausy",
+    "codigo": "MKKKPJ",
+    "avatar": 1
+  },
+  {
+    "nombre": "Phillipe",
+    "codigo": "WJ6GHN",
+    "avatar": 2
+  },
+  {
+    "nombre": "Majo",
+    "codigo": "3EQMRZ",
+    "avatar": 3
+  },
+  {
+    "nombre": "Matthieu",
+    "codigo": "2GKG7A",
+    "avatar": 9
+  },
+  {
+    "nombre": "Florence",
+    "codigo": "3XD4HU",
+    "avatar": 7
+  }
+]

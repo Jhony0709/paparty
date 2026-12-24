@@ -9,10 +9,15 @@ const programa = elige<unknown>(programaCo, programaFr)
 export type Sorpresa =
   | { tipo: 'villano-atras' | 'villano-adelante' | 'reflejo' | 'zancadilla' }
   | { tipo: 'sino'; texto: string }
+  /** Cuenta regresiva: el reloj se esconde y hay que tocar justo en el cero; gana quien más se acerque */
+  | { tipo: 'cuenta'; segundos: number }
+  /** Decide Nina, la niña de la familia: ella señala a alguien en persona y en la tele se toca su ficha. `casillas` positivo es impulso; negativo, penalización */
+  | { tipo: 'elige'; texto: string; casillas: number }
 
 /** El minijuego de una ronda. Todos se juegan desde el celular */
 export type Prueba = (
-  | { tipo: 'trivia'; texto: string; opciones: string[]; correcta: number }
+  /** `imagen`: foto que acompaña a la pregunta · `fotos`: una foto por opción, cuando lo que se elige es una imagen */
+  | { tipo: 'trivia'; texto: string; opciones: string[]; correcta: number; imagen?: string; fotos?: string[] }
   | { tipo: 'memoria'; texto: string; pasos: number }
   | { tipo: 'observa'; texto: string }
   | { tipo: 'ppt'; texto: string }
@@ -66,11 +71,16 @@ export const NOMBRE_SORPRESA: Record<Sorpresa['tipo'], string> = {
   reflejo: tr('¡Mis aguinaldos!'),
   zancadilla: tr('¡La zancadilla!'),
   sino: tr('¡Al sí y al no!'),
+  cuenta: tr('¡Cuenta regresiva!'),
+  elige: tr('¡Decide Nina!'),
 }
 
+/** Cuenta regresiva: cuántos segundos se ve el reloj antes de esconderse, y cuánto se espera a los despistados tras el cero */
+export const CUENTA = { visible: 3, margen: 4 }
+
 export const COLORES_MEMORIA = ['#d7263d', '#1b998b', '#f4b400', '#2e86de']
-export const EMOJIS = ['🎄', '⭐', '🎁', '🔔', '🕯️', '🍬', '🧦', '❄️', '🦌', '🎅', '🍪', '🎶', '🧣', '☃️', '🎀', '🌟', '🥁', '🍭', '🫏', '🎺']
-export const LADO_REJILLA = 4
+export const EMOJIS = ['🎄', '⭐', '🎁', '🔔', '🕯️', '🍬', '🧦', '❄️', '🦌', '🎅', '🍪', '🎶', '🧣', '☃️', '🎀', '🌟', '🥁', '🍭', '🫏', '🎺', '🤶', '🧤', '🎉', '🍫', '🪅', '🎈', '🧁', '🥧', '🎸', '🍊', '🧸', '🪩']
+export const LADO_REJILLA = 5
 export const MANOS = ['piedra', 'papel', 'tijera'] as const
 export const SUBRONDAS_PPT = 3
 

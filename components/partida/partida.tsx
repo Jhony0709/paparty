@@ -10,7 +10,7 @@ import { FR } from '@/lib/edicion'
 import { tr } from '@/lib/textos'
 import { alCaminar, alExplicar, alFinal, alLlegar, alPreguntar, alRevelar, alSorprender, APURA, BIENVENIDA, enDados, enEspera, LISTOS, YA, type Frase } from '@/lib/partida/guion'
 import { casilla, clasificacion, ganadores, INICIAL, presentes, pruebaActual, reducir, sinReloj, type Accion } from '@/lib/partida/motor'
-import { PROGRAMA } from '@/lib/partida/preguntas'
+import { ENSAYO, PROGRAMA, ROTULO, type Prueba } from '@/lib/partida/preguntas'
 import { quienDice, type Host } from '@/lib/partida/reparto'
 import { tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
@@ -57,7 +57,12 @@ function titularFinal(e: Estado) {
   return { titulo: tr('¡Empate!'), debajo: primeros.map((j) => j.nombre).join(' · ') }
 }
 
-export function Partida({ invitados }: { invitados: Invitado[] }) {
+const EMOJI: Record<Prueba['tipo'], string> = { trivia: '❓', memoria: '🧠', observa: '🦅', ppt: '✊', estima: '🎯', pulso: '👆', agita: '🎁', sopla: '🕯️', equilibrio: '🎱', cara: '😁' }
+/** Modo minijuegos: una tarjeta por tipo de juego, con la primera ronda del programa que lo usa */
+const JUEGOS = (Object.keys(ENSAYO) as Prueba['tipo'][]).map((tipo) => ({ tipo, ronda: PROGRAMA.findIndex((q) => q.tipo === tipo) })).filter((j) => j.ronda >= 0)
+
+/** `taller`: en vez de la partida, la tele ofrece un menú para probar los minijuegos sueltos */
+export function Partida({ invitados, taller = false }: { invitados: Invitado[]; taller?: boolean }) {
   const [estado, setEstado] = useState<Estado>(INICIAL)
   const [frase, setFrase] = useState<Frase | null>(null)
   const actual = useRef<Estado>(INICIAL)
@@ -334,7 +339,7 @@ export function Partida({ invitados }: { invitados: Invitado[] }) {
   const enCamino = fase === 'dados' || fase === 'camino' || fase === 'sorpresa'
   // Quién está en pantalla cuando nadie habla: ella en los minijuegos, él en el camino, el principal al final
   const deTurno: Host =
-    fase === 'reglas' ? (['principal', 'ella', 'el', 'principal'] as const)[estado.paso % 4] : fase === 'pregunta' || fase === 'revelacion' || fase === 'listos' ? 'ella' : fase === 'fin' ? 'principal' : 'el'
+    fase === 'reglas' ? (['principal', 'ella', 'el', 'principal'] as const)[estado.paso % 4] : fase === 'pregunta' || fase === 'revelacion' || fase === 'listos' ? 'ella' : fase === 'fin' || fase === 'sala' ? 'principal' : 'el'
   const enQuiz = fase === 'pregunta' && sinReloj(pruebaActual(estado))
   const porSorpresa = fase === 'sorpresa' || (fase === 'camino' && !estado.movimientos.some((m) => m.por === 'dado'))
 
@@ -351,9 +356,32 @@ export function Partida({ invitados }: { invitados: Invitado[] }) {
         {fase === 'sala' && (
           <motion.div key="sala" className="absolute inset-0" exit={{ opacity: 0 }} transition={ENTRA}>
             <h1 className="titulo absolute left-1/2 top-[14%] -translate-x-1/2 -translate-y-1/2 scale-60">
-              {TITULO}
+              {taller ? tr('Minijuegos') : TITULO}
             </h1>
-            <Presentador pose={frase?.pose ?? 'reposo'} frase={frase?.texto || null} />
+            {taller && (
+              <div className="absolute left-[19%] top-[24%] grid w-[76%] grid-cols-5 gap-[1cqw]">
+                {JUEGOS.map(({ tipo, ronda }) => (
+                  <div key={tipo} className="flex flex-col items-center gap-[0.5cqw] rounded-[1.2cqw] bg-noche/85 px-[0.6cqw] py-[1cqw] text-crema">
+                    <span className="text-[3cqw] leading-none">{EMOJI[tipo]}</span>
+                    <span className="w-full truncate text-center font-titulo text-[1.5cqw]">{ROTULO[tipo]}</span>
+                    {[false, true].map((ensayo) => (
+                      <button
+                        key={String(ensayo)}
+                        disabled={!jugadores.length}
+                        onClick={() => despachar({ tipo: 'probar', ronda, ensayo, ahora: Date.now(), semilla: Math.random() })}
+                        className={`w-full rounded-full px-[0.6cqw] py-[0.35cqw] text-[1.15cqw] font-semibold transition-transform duration-75 active:scale-95 disabled:opacity-40 ${ensayo ? 'bg-crema text-noche' : 'bg-acento text-crema'}`}
+                      >
+                        {ensayo ? tr('Con práctica') : tr('Jugar')}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+                <p className="col-span-5 rounded-full bg-noche/85 px-[1.4cqw] py-[0.4cqw] text-center text-[1.3cqw] text-crema">
+                  {jugadores.length ? tr('Elige un minijuego. Al terminar se vuelve aquí.') : tr('Conecta al menos un celular para probar.')}
+                </p>
+              </div>
+            )}
+            {!taller && <Presentador pose={frase?.pose ?? 'reposo'} frase={frase?.texto || null} />}
             <ul className="absolute inset-x-[4%] bottom-[5%] flex flex-wrap items-end justify-center gap-x-[2cqw] gap-y-[1.5cqw]">
               {jugadores.map((j) => (
                 <motion.li
@@ -379,7 +407,7 @@ export function Partida({ invitados }: { invitados: Invitado[] }) {
             <p className="absolute left-[3%] top-[4%] text-[1.6cqw] font-semibold text-noche">
               {tr('{n} de {m}', { n: jugadores.length, m: invitados.length })}
             </p>
-            {jugadores.length >= 2 && (
+            {!taller && jugadores.length >= 2 && (
               <button
                 onClick={() => despachar({ tipo: 'empezar', ahora: Date.now(), semilla: Math.random() })}
                 className="boton absolute right-[4%] top-[5%] !text-[2.2cqw]"
@@ -399,7 +427,7 @@ export function Partida({ invitados }: { invitados: Invitado[] }) {
             <Tablero estado={estado} />
             <div className="absolute inset-x-0 top-0 h-[22%] bg-gradient-to-b from-noche/90 to-transparent" />
             <AnimatePresence mode="wait">
-              {porSorpresa ? <Sorpresa key="sorpresa" e={estado} /> : <Dados key="dados" e={estado} />}
+              {porSorpresa ? <Sorpresa key="sorpresa" e={estado} alElegir={(codigo) => despachar({ tipo: 'elegir', codigo, ahora: Date.now() })} /> : <Dados key="dados" e={estado} />}
             </AnimatePresence>
           </motion.div>
         )}
@@ -481,7 +509,12 @@ export function Partida({ invitados }: { invitados: Invitado[] }) {
           {fase === 'reglas' ? tr('Saltar reglas') : fase === 'listos' ? tr('Empezar ya') : tr('Cerrar pregunta')}
         </button>
       )}
-      {fase !== 'sala' && fase !== 'fin' && fase !== 'reglas' && (
+      {estado.taller && fase !== 'sala' && (
+        <button onClick={() => despachar({ tipo: 'menu' })} className="boton absolute left-[2%] top-[4%] !bg-crema !px-[1.6cqw] !py-[0.5cqw] !text-[1.6cqw] !text-noche">
+          {tr('← Minijuegos')}
+        </button>
+      )}
+      {!estado.taller && fase !== 'sala' && fase !== 'fin' && fase !== 'reglas' && (
         // La velita se va gastando con las rondas: es el reloj de la partida
         <div className="absolute left-[1.6%] top-[2%] flex flex-col items-center">
           <img src={`/arte/vela/${Math.min(4, 1 + Math.floor((estado.pregunta * 4) / PROGRAMA.length))}.webp`} alt="" className="h-[8cqw]" />
@@ -510,7 +543,7 @@ export function Partida({ invitados }: { invitados: Invitado[] }) {
         </p>
       )}
       {!espejo && <Ajustes alReiniciar={() => volverASala('reiniciar')} alVaciar={() => volverASala('vaciar')} />}
-      {fase !== 'sala' && <Presentador pose={frase?.pose ?? 'reposo'} frase={frase?.texto || null} esquina quien={frase ? quienDice(frase.voz) : deTurno} />}
+      {(fase !== 'sala' || taller) && <Presentador pose={frase?.pose ?? 'reposo'} frase={frase?.texto || null} esquina quien={frase ? quienDice(frase.voz) : deTurno} />}
     </div>
   )
 }

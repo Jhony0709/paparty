@@ -4,7 +4,8 @@ import { elige } from './edicion'
 
 const lista = elige<unknown>(co, fr)
 
-export type Invitado = { nombre: string; codigo: string }
+/** `avatar`: el personaje que ya tiene asignado; sin él, lo elige en el celular */
+export type Invitado = { nombre: string; codigo: string; avatar?: number }
 
 const invitados = (lista as Invitado[]).filter((i) => i.codigo)
 

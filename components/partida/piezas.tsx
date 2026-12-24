@@ -6,7 +6,9 @@ import { FR } from '@/lib/edicion'
 import type { Jugador } from '@/lib/sala/mensajes'
 
 // La familia colombiana tiene ocho caras; la francesa, nueve
-export const FICHAS = Array.from({ length: FR ? 9 : 8 }, (_, i) => i + 1)
+/** En la edición francesa, el personaje de la niña no es de ningún jugador: acompaña a Juanito en sus fechorías */
+export const COMPLICE = 8
+export const FICHAS = Array.from({ length: FR ? 9 : 8 }, (_, i) => i + 1).filter((n) => !FR || n !== COMPLICE)
 export const rutaFicha = (n: number) => `/arte/fichas/${FR ? 'fr/' : ''}${n}.webp`
 export const ENTRA = { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const }
 

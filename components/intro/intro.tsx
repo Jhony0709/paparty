@@ -32,9 +32,12 @@ const ARTE = '/arte/intro'
 const POP = 8.6
 const PAUSA = POP - 0.05
 
-// Tras abrirse el regalo, el ritmo lo marcan las dos locuciones del presentador.
+// Al abrirse el regalo aparece primero la familia, entre confeti; el presentador sale de la caja un momento después
+const FAMILIA = 2.4
+const SALE = POP + FAMILIA
+// A partir de ahí el ritmo lo marcan las dos locuciones del presentador.
 const duracion = duraciones
-const VOZ_1 = POP + 0.6
+const VOZ_1 = SALE + 0.6
 const TITULO_EN = VOZ_1 + (duracion['intro-01'] ?? 3) + 0.3
 const ESCENARIO_EN = TITULO_EN + (duracion['intro-02'] ?? 2.5) + 0.3
 const DURACION = ESCENARIO_EN + 1.8
@@ -43,6 +46,35 @@ const tramo = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - 
 const suave = (x: number) => x * x * x * (x * (6 * x - 15) + 10)
 const frena = (x: number) => 1 - (1 - x) ** 3
 const mezcla = (a: number, b: number, x: number) => a + (b - a) * x
+// Llega pasándose un poco y vuelve, como un muelle
+const rebote = (x: number) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2
+
+const COLORES = ['#d7263d', '#f4b400', '#1b998b', '#2e86de', '#f6ecd6', '#ff8fa3']
+/** Una explosión de confeti desde un punto de la escena. Los papelitos salen hacia arriba en abanico y caen girando */
+function Confeti({ n, x, y, fuerza = 1, retraso = 0 }: { n: number; x: number; y: number; fuerza?: number; retraso?: number }) {
+  // Siempre los mismos papelitos: sin azar en el render no hay diferencias entre servidor y navegador
+  const piezas = Array.from({ length: n }, (_, i) => {
+    const a = (i * 0.618034) % 1
+    const b = (i * 0.754877) % 1
+    const angulo = (-170 + 160 * a) * (Math.PI / 180)
+    const alcance = (16 + 34 * b) * fuerza
+    return { i, dx: Math.cos(angulo) * alcance * 1.5, dy: Math.sin(angulo) * alcance, giro: 360 + 900 * a, dura: 2.2 + 1.6 * b, lado: 0.7 + 0.9 * ((i * 0.37) % 1), color: COLORES[i % COLORES.length], redondo: i % 5 === 0 }
+  })
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {piezas.map((p) => (
+        <motion.span
+          key={p.i}
+          className="absolute block"
+          style={{ left: `${x}%`, top: `${y}%`, width: `${p.lado}cqw`, height: `${p.redondo ? p.lado : p.lado * 0.45}cqw`, background: p.color, borderRadius: p.redondo ? '50%' : '0.1cqw' }}
+          initial={{ x: 0, y: 0, opacity: 0, rotate: 0 }}
+          animate={{ x: `${p.dx}cqw`, y: [`0cqw`, `${p.dy}cqw`, `${p.dy + 46}cqw`], opacity: [0, 1, 1, 0], rotate: p.giro }}
+          transition={{ duration: p.dura, delay: retraso + (p.i % 7) * 0.02, ease: 'easeOut', y: { duration: p.dura, delay: retraso + (p.i % 7) * 0.02, times: [0, 0.32, 1], ease: ['easeOut', 'easeIn'] }, opacity: { duration: p.dura, delay: retraso + (p.i % 7) * 0.02, times: [0, 0.05, 0.75, 1] } }}
+        />
+      ))}
+    </div>
+  )
+}
 
 // Rectángulo 16:9 de la ventana del último piso dentro de la escena exterior (centro y ancho).
 const CENTRO = { x: 0.39, y: 0.256 }
@@ -74,6 +106,7 @@ export function Intro({ congelar, onComenzar }: { congelar?: number; onComenzar:
   const [fin, setFin] = useState(congelar !== undefined && congelar >= DURACION)
 
   const [esperando, setEsperando] = useState(false)
+  const [fiesta, setFiesta] = useState(false)
   const control = useRef<ReturnType<typeof animate> | null>(null)
 
   const avanzar = (hasta: number, alLlegar: () => void) => {
@@ -92,7 +125,9 @@ export function Intro({ congelar, onComenzar }: { congelar?: number; onComenzar:
 
   const abrirRegalo = () => {
     setEsperando(false)
+    setFiesta(true)
     sfx('pop')
+    setTimeout(() => sfx('victoria'), 350)
     const dichas = new Set<string>()
     const decir = (nombre: string, desde: number, v: number) => {
       if (v < desde || dichas.has(nombre)) return
@@ -153,7 +188,12 @@ export function Intro({ congelar, onComenzar }: { congelar?: number; onComenzar:
   const tapaY = useTransform(t, (v) => `${-520 * frena(tramo(v, POP, POP + 1.3))}%`)
   const tapaGiro = useTransform(t, (v) => 40 * frena(tramo(v, POP, POP + 1.3)))
   const tapa = useTransform(t, (v) => tramo(v, POP - 0.02, POP + 0.16) * (1 - suave(tramo(v, POP + 0.6, POP + 1.3))))
-  const sale = useTransform(t, (v) => `${100 - 103 * frena(tramo(v, POP + 0.25, POP + 1.3))}%`)
+  const sale = useTransform(t, (v) => `${100 - 103 * frena(tramo(v, SALE + 0.25, SALE + 1.3))}%`)
+  // La familia no está en el salón hasta que se abre el regalo: entonces salta a escena
+  const llega = (v: number) => tramo(v, POP + 0.25, POP + 1.05)
+  const familiaOp = useTransform(t, (v) => tramo(v, POP + 0.25, POP + 0.55))
+  const familiaSalto = useTransform(t, (v) => 0.82 + 0.18 * rebote(llega(v)))
+  const familiaSube = useTransform(t, (v) => `${7 * (1 - rebote(llega(v)))}%`)
   const destello = useTransform(t, (v) => 0.4 * Math.sin(Math.PI * tramo(v, POP - 0.1, POP + 0.9)) ** 2)
 
   const sombra = useTransform(
@@ -177,8 +217,13 @@ export function Intro({ congelar, onComenzar }: { congelar?: number; onComenzar:
       <img src={`${ARTE}/salon.webp`} alt="" className="capa" />
       <motion.div className="absolute inset-0 origin-bottom" style={{ scale: familia, x: familiaX }}>
         <div className="sombra-suelo" />
-        {/* La familia dibujada es la colombiana: en la edición francesa el salón sale sin ella */}
-        {!FR && <img src={`${ARTE}/salon-familia-sola.webp`} alt="" className="capa" />}
+        {/* Cada edición tiene a su familia, que aparece al abrirse el regalo */}
+        <motion.img
+          src={`${ARTE}/${FR ? 'salon-familia-fr' : 'salon-familia-sola'}.webp`}
+          alt=""
+          className="capa origin-bottom"
+          style={{ opacity: familiaOp, scale: familiaSalto, y: familiaSube }}
+        />
         <motion.div
           className="absolute origin-bottom"
           style={{ left: '40.49%', top: '65.46%', width: '19.68%' }}
@@ -260,6 +305,14 @@ export function Intro({ congelar, onComenzar }: { congelar?: number; onComenzar:
       </motion.div>
 
       <motion.div className="vineta" style={{ opacity: vineta }} />
+      {fiesta && (
+        <>
+          <Confeti n={110} x={50} y={68} fuerza={1.15} />
+          <Confeti n={45} x={12} y={96} fuerza={0.9} retraso={0.45} />
+          <Confeti n={45} x={88} y={96} fuerza={0.9} retraso={0.6} />
+          <Confeti n={70} x={50} y={62} retraso={FAMILIA + 0.3} />
+        </>
+      )}
       <motion.div className="absolute inset-0 bg-white" style={{ opacity: destello }} />
       <motion.div className="absolute inset-0 bg-black" style={{ opacity: sombra }} />
       <motion.img src={`${ARTE}/escenario.webp`} alt="" className="capa" style={{ opacity: escenario }} />

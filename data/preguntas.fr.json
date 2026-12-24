@@ -53,14 +53,17 @@
     "texto": "Soufflez sur la bougie ! Ravivez la flamme",
     "segundos": 12,
     "sorpresa": {
-      "tipo": "villano-adelante"
+      "tipo": "elige",
+      "texto": "Nina, qui est le mieux habillé ce soir ?",
+      "casillas": 3
     }
   },
   {
     "tipo": "ppt",
     "texto": "Pierre, feuille, ciseaux",
     "sorpresa": {
-      "tipo": "villano-atras"
+      "tipo": "cuenta",
+      "segundos": 10
     }
   },
   {
@@ -100,7 +103,9 @@
     "caras": 5,
     "segundos": 30,
     "sorpresa": {
-      "tipo": "villano-atras"
+      "tipo": "elige",
+      "texto": "Nina, qui a été le moins sage cette année ?",
+      "casillas": -3
     }
   },
   {

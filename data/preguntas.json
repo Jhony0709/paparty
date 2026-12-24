@@ -60,7 +60,8 @@
     "tipo": "ppt",
     "texto": "Piedra, papel o tijera",
     "sorpresa": {
-      "tipo": "villano-atras"
+      "tipo": "cuenta",
+      "segundos": 10
     }
   },
   {

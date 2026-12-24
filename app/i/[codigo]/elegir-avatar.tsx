@@ -256,8 +256,9 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
       {estado && yo && estado.fase === 'sala' && (
         <>
           <p className="font-titulo text-4xl">{tr('Hola, {nombre}', { nombre })}</p>
+          {yo.avatar ? <img src={rutaFicha(yo.avatar)} alt="" className="h-40 w-40 rounded-full border-4 border-crema bg-crema object-cover" /> : null}
           {yo.avatar ? (
-            <p className="text-xl opacity-80">{tr('Listo. Ya estás en la sala de espera.')}</p>
+            <p className="text-xl opacity-80">{estado.taller ? tr('Modo minijuegos: el juego se elige en la tele 👀') : tr('Listo. Ya estás en la sala de espera.')}</p>
           ) : esperando ? (
             <p className="text-xl opacity-80">{tr(tr('Enviando…'))}</p>
           ) : (
@@ -342,9 +343,9 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
           ) : prueba.tipo === 'trivia' ? (
             <div className="grid w-full max-w-md gap-3">
               {prueba.opciones.map((opcion, i) => (
-                <button key={opcion} onClick={() => mandar('voto', String(i))} className={`${OPCION} bg-crema text-left text-noche`}>
+                <button key={opcion} onClick={() => mandar('voto', String(i))} className={`${OPCION} flex items-center bg-crema text-left text-noche`}>
                   <span className="mr-3 text-oro [-webkit-text-stroke:1px_var(--color-noche)]">{'ABCD'[i]}</span>
-                  {opcion}
+                  {prueba.fotos?.[i] ? <img src={prueba.fotos[i]} alt={opcion} className="h-20 flex-1 rounded-xl object-cover" /> : opcion}
                 </button>
               ))}
             </div>
@@ -360,7 +361,7 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
                   <button
                     key={i}
                     onClick={() => mandar('voto', String(i))}
-                    className="aspect-square rounded-2xl border-2 border-crema/60 bg-crema/10 text-4xl transition-transform duration-75 active:scale-90"
+                    className="aspect-square rounded-2xl border-2 border-crema/60 bg-crema/10 text-3xl transition-transform duration-75 active:scale-90"
                   >
                     {emoji}
                   </button>
@@ -393,7 +394,7 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
         <>
           <p className="text-lg text-oro">{ROTULO[prueba.tipo]}</p>
           <p className="font-titulo text-5xl">{tr('{n} puntos', { n: gano })}</p>
-          <p className="text-2xl">
+          <p className={estado.taller ? 'hidden' : 'text-2xl'}>
             {estado.bonos[codigo] ? tr('¡Bono de +{n} casillas para tu dado! 🎲', { n: estado.bonos[codigo] }) : tr('Esta vez sin bono. ¡A confiar en el dado!')}
           </p>
         </>
@@ -444,6 +445,16 @@ export function ElegirAvatar({ codigo, nombre }: { codigo: string; nombre: strin
             >
               {abierto ? tr('¡YA!') : tr('Espera la señal…')}
             </button>
+          ) : sorpresa.tipo === 'cuenta' ? (
+            <>
+              <button
+                onPointerDown={() => abierto && mandar('voto', 'ya')}
+                className={`flex aspect-square w-full max-w-xs touch-manipulation items-center justify-center rounded-full border-8 border-crema font-titulo text-5xl transition-colors ${abierto ? 'bg-acento' : 'bg-crema/15'}`}
+              >
+                {abierto ? tr('¡CERO!') : tr('Mira la tele…')}
+              </button>
+              <p className="text-lg opacity-80">{tr('Toca justo cuando la cuenta llegue a cero. Solo vale un toque.')}</p>
+            </>
           ) : sorpresa.tipo === 'zancadilla' ? (
             <>
               <p className="text-xl opacity-80">{tr('¿A quién le metes el pie?')}</p>

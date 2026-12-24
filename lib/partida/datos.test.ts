@@ -21,15 +21,13 @@ describe('contenido de las dos ediciones', () => {
         if (p.tipo === 'estima') expect(p.min < p.max && p.correcta >= p.min && p.correcta <= p.max, donde).toBe(true)
         if (p.tipo === 'memoria') expect(p.pasos >= 2 && p.pasos <= 8, donde).toBe(true)
         if (p.tipo === 'cara') expect(p.caras >= 1 && p.caras <= 6, donde).toBe(true)
-        if (p.sorpresa) expect(['villano-atras', 'villano-adelante', 'reflejo', 'zancadilla', 'sino'], donde).toContain(p.sorpresa.tipo)
+        if (p.sorpresa) expect(['villano-atras', 'villano-adelante', 'reflejo', 'zancadilla', 'sino', 'cuenta', 'elige'], donde).toContain(p.sorpresa.tipo)
         if (p.sorpresa?.tipo === 'sino') expect(p.sorpresa.texto?.length, donde).toBeGreaterThan(3)
       }
     }
   })
 
-  it('la edición francesa tiene las mismas rondas, frases y plantillas que la colombiana', () => {
-    const forma = (s: string) => leer(`preguntas${s}.json`).map((p: { tipo: string; sorpresa?: { tipo: string } }) => `${p.tipo}/${p.sorpresa?.tipo ?? '-'}`)
-    expect(forma('.fr')).toEqual(forma(''))
+  it('la edición francesa tiene las mismas frases y plantillas que la colombiana (las rondas pueden ser distintas)', () => {
     expect(Object.keys(leer('voces.fr.json')).sort()).toEqual(Object.keys(leer('voces.json')).sort())
     expect(Object.keys(leer('voces-invitado.fr.json')).sort()).toEqual(Object.keys(leer('voces-invitado.json')).sort())
   })

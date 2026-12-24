@@ -87,10 +87,14 @@ export function avanzar(codigo: string, de: number, casillas: number): Movimient
   return movimientos
 }
 
-/** Empujón de una sorpresa: nunca saca del tablero ni hace ganar */
+/** Empujón de una sorpresa: nunca saca del tablero ni hace ganar. Si deja en una escalera o un rodadero, también se recorre */
 export function empujar(codigo: string, de: number, casillas: number, por: 'villano' | 'aguinaldo'): Movimiento[] {
   const a = Math.max(0, Math.min(META - 1, de + casillas))
-  return a === de ? [] : [{ codigo, de, a, por }]
+  if (a === de) return []
+  const movimientos: Movimiento[] = [{ codigo, de, a, por }]
+  const salto = ESCALERAS[a] ?? RODADEROS[a]
+  if (salto !== undefined) movimientos.push({ codigo, de: a, a: salto, por: salto > a ? 'escalera' : 'rodadero' })
+  return movimientos
 }
 
 const ANTES = 1200

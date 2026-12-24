@@ -1,10 +1,37 @@
 [
   {
-    "nombre": "Jhonny",
-    "codigo": "1234"
+    "nombre": "Alfredo",
+    "codigo": "SQRNYV",
+    "avatar": 4
   },
   {
-    "nombre": "Céline",
-    "codigo": "5678"
+    "nombre": "Nubia",
+    "codigo": "22VG7R",
+    "avatar": 5
+  },
+  {
+    "nombre": "Angel",
+    "codigo": "HS3A95",
+    "avatar": 6
+  },
+  {
+    "nombre": "Miryen",
+    "codigo": "A528QB",
+    "avatar": 2
+  },
+  {
+    "nombre": "Shebis",
+    "codigo": "KF5CWR",
+    "avatar": 1
+  },
+  {
+    "nombre": "Roger",
+    "codigo": "C3NHZY",
+    "avatar": 7
+  },
+  {
+    "nombre": "Tania",
+    "codigo": "BPHTU6",
+    "avatar": 8
   }
 ]

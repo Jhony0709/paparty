@@ -53,6 +53,8 @@ export const Estado = z.object({
   ensayados: z.array(z.string()).default([]),
   /** Qué regla se está explicando */
   paso: z.number().default(0),
+  /** Modo minijuegos: se elige un juego suelto desde la tele y al acabar se vuelve al menú, sin tablero */
+  taller: z.boolean().default(false),
 })
 export type Estado = z.infer<typeof Estado>
 

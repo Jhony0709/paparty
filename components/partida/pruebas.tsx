@@ -2,10 +2,11 @@
 
 import { motion } from 'motion/react'
 import { MEMORIA, mayoria, presentes, pruebaActual, sinReloj } from '@/lib/partida/motor'
-import { COLORES_MEMORIA, LADO_REJILLA, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, type Prueba, esDeMarcador, GESTOS, PUNTOS_GESTO, type DeMarcador } from '@/lib/partida/preguntas'
+import { FR } from '@/lib/edicion'
+import { COLORES_MEMORIA, CUENTA, LADO_REJILLA, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, type Prueba, esDeMarcador, GESTOS, PUNTOS_GESTO, type DeMarcador } from '@/lib/partida/preguntas'
 import type { Estado } from '@/lib/sala/mensajes'
 import { tr } from '@/lib/textos'
-import { Barra, ENTRA, Ficha, useAhora } from './piezas'
+import { Barra, COMPLICE, ENTRA, Ficha, rutaFicha, useAhora } from './piezas'
 
 export const MANO: Record<string, string> = { piedra: '✊', papel: '✋', tijera: '✌️' }
 const signo = (n: number) => (n > 0 ? `+${n}` : `${n}`)
@@ -80,13 +81,13 @@ function Memoria({ e }: { e: Estado }) {
 
 function Observa({ e }: { e: Estado }) {
   return (
-    <div className="mt-[1.4cqw] grid gap-[0.7cqw]" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
+    <div className="mt-[1.1cqw] grid gap-[0.55cqw]" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
       {e.rejilla.map((emoji, i) => {
         const quieto = i === e.objetivo
         return (
           <div
             key={i}
-            className={`flex h-[4.9cqw] w-[8.6cqw] items-center justify-center rounded-[1cqw] text-[3.1cqw] ${
+            className={`flex h-[4cqw] w-[7.4cqw] items-center justify-center rounded-[0.9cqw] text-[2.7cqw] ${
               e.fase === 'revelacion' && quieto ? 'bg-oro' : 'bg-crema/15'
             }`}
           >
@@ -102,21 +103,46 @@ function Observa({ e }: { e: Estado }) {
 
 function Trivia({ e, p }: { e: Estado; p: Extract<Prueba, { tipo: 'trivia' }> }) {
   const revelada = e.fase === 'revelacion'
+  const votos = (i: number) => Object.values(e.votos).filter((v) => Number(v) === i).length
+  // Cuando lo que se elige es una foto, las cuatro van en fila con su letra
+  if (p.fotos?.length) {
+    return (
+      <ol className="mt-[1.6cqw] grid w-[86%] grid-cols-4 gap-[1cqw]">
+        {p.fotos.map((foto, i) => (
+          <motion.li
+            key={foto}
+            animate={{ opacity: revelada && i !== p.correcta ? 0.35 : 1, scale: revelada && i === p.correcta ? 1.05 : 1 }}
+            transition={ENTRA}
+            className={`flex flex-col items-center gap-[0.4cqw] rounded-[1cqw] p-[0.6cqw] text-noche ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}
+          >
+            <img src={foto} alt="" className="h-[19cqw] w-full rounded-[0.6cqw] object-cover" />
+            <span className="font-titulo text-[2.2cqw] leading-none">
+              {'ABCD'[i]}
+              {revelada && ` · ${votos(i)}`}
+            </span>
+          </motion.li>
+        ))}
+      </ol>
+    )
+  }
   return (
-    <ol className="mt-[2.2cqw] grid w-[68%] grid-cols-2 gap-[1.1cqw]">
-      {p.opciones.map((opcion, i) => (
-        <motion.li
-          key={opcion}
-          animate={{ opacity: revelada && i !== p.correcta ? 0.35 : 1, scale: revelada && i === p.correcta ? 1.04 : 1 }}
-          transition={ENTRA}
-          className={`flex items-center gap-[1.2cqw] rounded-[1cqw] px-[1.6cqw] py-[0.8cqw] text-left text-noche ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}
-        >
-          <span className="font-titulo text-[2.8cqw]">{'ABCD'[i]}</span>
-          <span className="flex-1 text-[2.1cqw] font-semibold leading-tight">{opcion}</span>
-          {revelada && <span className="font-titulo text-[2.4cqw]">{Object.values(e.votos).filter((v) => Number(v) === i).length}</span>}
-        </motion.li>
-      ))}
-    </ol>
+    <div className={`mt-[2.2cqw] flex items-center justify-center gap-[2cqw] ${p.imagen ? 'w-[88%]' : 'w-[68%]'}`}>
+      {p.imagen && <img src={p.imagen} alt="" className="h-[21cqw] max-w-[36cqw] rounded-[1cqw] border-[0.4cqw] border-crema object-cover" />}
+      <ol className={`grid flex-1 gap-[1.1cqw] ${p.imagen ? 'grid-cols-1' : 'grid-cols-2'}`}>
+        {p.opciones.map((opcion, i) => (
+          <motion.li
+            key={opcion}
+            animate={{ opacity: revelada && i !== p.correcta ? 0.35 : 1, scale: revelada && i === p.correcta ? 1.04 : 1 }}
+            transition={ENTRA}
+            className={`flex items-center gap-[1.2cqw] rounded-[1cqw] px-[1.6cqw] text-left text-noche ${p.imagen ? 'py-[0.5cqw]' : 'py-[0.8cqw]'} ${revelada && i === p.correcta ? 'bg-oro' : 'bg-crema'}`}
+          >
+            <span className="font-titulo text-[2.8cqw]">{'ABCD'[i]}</span>
+            <span className={`flex-1 font-semibold leading-tight ${p.imagen ? 'text-[1.8cqw]' : 'text-[2.1cqw]'}`}>{opcion}</span>
+            {revelada && <span className="font-titulo text-[2.4cqw]">{votos(i)}</span>}
+          </motion.li>
+        ))}
+      </ol>
+    </div>
   )
 }
 
@@ -358,7 +384,8 @@ export function Dados({ e }: { e: Estado }) {
 }
 
 /** Cartel de la sorpresa: qué pasa y, cuando se resuelve, a quién le tocó */
-export function Sorpresa({ e }: { e: Estado }) {
+/** `alElegir`: en «Decide Nina» las fichas se pueden tocar en la tele; sin código es «a nadie» */
+export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: string) => void }) {
   const sorpresa = PROGRAMA[e.pregunta].sorpresa
   const ahora = useAhora(e.fase === 'sorpresa')
   if (!sorpresa) return null
@@ -373,7 +400,14 @@ export function Sorpresa({ e }: { e: Estado }) {
     reflejo: espera ? tr('Esperen la señal… quien toque antes, pierde.') : tr('¡YA! ¡Toquen el celular!'),
     zancadilla: tr('Elijan en el celular a quién le meten el pie. El más elegido retrocede dos.'),
     sino: sorpresa.tipo === 'sino' ? sorpresa.texto : '',
+    elige: sorpresa.tipo === 'elige' ? `${sorpresa.texto} ${sorpresa.casillas > 0 ? tr('Avanza {n} casillas.', { n: sorpresa.casillas }) : tr('Retrocede {n} casillas.', { n: -sorpresa.casillas })}` : '',
+    cuenta: tr('Sigan contando en la cabeza y toquen el celular justo en el cero. ¡Gana quien más se acerque!'),
   }[sorpresa.tipo]
+  // Cuenta regresiva: el reloj se ve los primeros segundos y luego se esconde
+  const falta = sorpresa.tipo === 'cuenta' ? sorpresa.segundos - Math.max(0, ahora - (e.inicio ?? ahora)) / 1000 : 0
+  const seVe = sorpresa.tipo === 'cuenta' && falta > sorpresa.segundos - CUENTA.visible
+  const decimas = (ms: string) => `${Number(ms) > 0 ? '+' : '−'}${(Math.abs(Number(ms)) / 1000).toFixed(2).replace('.', ',')} s`
+  const toques = Object.entries(e.votos).sort((a, b) => Math.abs(Number(a[1])) - Math.abs(Number(b[1])))
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
@@ -393,6 +427,17 @@ export function Sorpresa({ e }: { e: Estado }) {
           className="absolute -left-[9cqw] top-[10%] h-[19cqw] drop-shadow-[0_0.6cqw_0.6cqw_rgba(0,0,0,0.4)]"
         />
       )}
+      {/* En la edición francesa Juanito no va solo: lo acompaña la niña de la familia */}
+      {FR && (sorpresa.tipo.startsWith('villano') || sorpresa.tipo === 'elige') && (
+        <motion.img
+          src={rutaFicha(COMPLICE)}
+          alt=""
+          initial={{ opacity: 0, scale: 0.4 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', bounce: 0.5, duration: 0.7, delay: 0.25 }}
+          className="absolute -left-[2.5cqw] top-[3.4cqw] h-[8cqw] w-[8cqw] rounded-full border-[0.5cqw] border-crema bg-crema object-cover drop-shadow-[0_0.5cqw_0.5cqw_rgba(0,0,0,0.4)]"
+        />
+      )}
       <p className={`font-titulo text-[3.4cqw] leading-tight ${!resuelta && sorpresa.tipo === 'reflejo' && !espera ? 'text-acento' : ''}`}>
         {NOMBRE_SORPRESA[sorpresa.tipo]}
       </p>
@@ -403,10 +448,29 @@ export function Sorpresa({ e }: { e: Estado }) {
       ) : (
         <p className="text-[2cqw] font-semibold">{que}</p>
       )}
+      {sorpresa.tipo === 'elige' && !resuelta && (
+        <div className="mt-[0.8cqw] flex flex-wrap items-start justify-center gap-[1cqw]">
+          {e.jugadores.map((j) => (
+            <button key={j.codigo} onClick={() => alElegir?.(j.codigo)} className="flex w-[8cqw] flex-col items-center gap-[0.3cqw] transition-transform duration-75 hover:scale-105 active:scale-95">
+              <Ficha jugador={j} talla="h-[5.6cqw] w-[5.6cqw]" />
+              <span className="w-full truncate text-[1.3cqw] font-semibold">{j.nombre}</span>
+            </button>
+          ))}
+          <button onClick={() => alElegir?.()} className="self-center rounded-full bg-noche/15 px-[1.2cqw] py-[0.5cqw] text-[1.3cqw] font-semibold">
+            {tr('A nadie')}
+          </button>
+        </div>
+      )}
+      {sorpresa.tipo === 'cuenta' && !resuelta && (
+        <p className={`font-titulo leading-none ${seVe ? 'text-[9cqw] text-acento' : 'text-[7cqw] text-noche/40'}`}>{seVe ? Math.ceil(falta) : '¿ ?'}</p>
+      )}
+      {sorpresa.tipo === 'cuenta' && resuelta && toques.length > 0 && (
+        <p className="text-[1.6cqw]">{toques.map(([codigo, ms]) => `${nombre(codigo)} ${decimas(ms)}`).join(' · ')}</p>
+      )}
       {!resuelta && sorpresa.tipo === 'zancadilla' && elegidos.length > 0 && (
         <p className="text-[1.5cqw] opacity-70">{Object.keys(e.votos).length} ya eligieron</p>
       )}
-      {!resuelta && e.inicio !== null && e.limite !== null && !espera && (
+      {!resuelta && sorpresa.tipo !== 'cuenta' && sorpresa.tipo !== 'elige' && e.inicio !== null && e.limite !== null && !espera && (
         <div className="mt-[0.6cqw] flex w-full justify-center [&>div]:bg-noche/20">
           <Barra inicio={e.inicio} limite={e.limite} />
         </div>
