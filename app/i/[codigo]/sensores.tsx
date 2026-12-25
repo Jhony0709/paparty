@@ -134,7 +134,7 @@ export function Agita(p: Props) {
   if (modo === 'pedir') return <Activar que={tr('Para contar tus sacudidas hace falta el sensor de movimiento.')} alTocar={activar} />
   return (
     <>
-      <button disabled={!vivo.current || modo === 'sensor'} onPointerDown={() => modo === 'boton' && sumar()} className={`${BOTON} disabled:opacity-100`}>
+      <button disabled={!vivo.current || modo === 'sensor'} onPointerDown={() => modo === 'boton' && vivo.current && sumar()} className={`${BOTON} disabled:opacity-100`}>
         <span className={`text-8xl ${vivo.current ? 'animate-bounce' : ''}`}>🎁</span>
         <span className="text-6xl">{n}</span>
         {estado(p)}
@@ -231,13 +231,13 @@ export function Sopla(p: Props) {
 /** Radio del aro de Equilibrio, en la escala del tablero (de −1 a 1): en pantalla mide el 22 % del lado */
 const RADIO_ARO = 0.22
 
-/** Equilibrio: se inclina el celular para llevar la bola dentro del aro, que no para quieto. Sin sensor, con el dedo */
+/** Equilibrio: se inclina el celular para mover el aro y atrapar la vela, que no para quieta. Sin sensor, con el dedo */
 export function Equilibrio(p: Props) {
   const { n, cuenta, poner } = useMarcador(p.enviar, p.cerrado)
   const [modo, setModo] = useState<Modo>(inicial('equilibrio', activo.giro))
   useRecordar('equilibrio', modo)
-  const [dibujo, setDibujo] = useState({ x: 0, y: 0, ax: 0, ay: 0, dentro: false })
-  const bola = useRef({ x: 0, y: 0 })
+  const [dibujo, setDibujo] = useState({ x: 0, y: 0, vx: 0, vy: 0, dentro: false })
+  const aro = useRef({ x: 0, y: 0 })
   const cero = useRef<{ b: number; g: number } | null>(null)
   const vivo = useRef(false)
   vivo.current = p.abierto && !p.cerrado
@@ -262,7 +262,7 @@ export function Equilibrio(p: Props) {
       activo.giro = true
       // La postura en que cada uno sostiene el celular al empezar es su «plano»
       cero.current ??= { b: ev.beta, g: ev.gamma }
-      bola.current = { x: limita((ev.gamma - cero.current.g) / 28), y: limita((ev.beta - cero.current.b) / 28) }
+      aro.current = { x: limita((ev.gamma - cero.current.g) / 28), y: limita((ev.beta - cero.current.b) / 28) }
     }
     if (modo === 'sensor') window.addEventListener('deviceorientation', oir)
     const sinDatos = setTimeout(() => modo === 'sensor' && !llego && setModo('boton'), 2000)
@@ -272,15 +272,15 @@ export function Equilibrio(p: Props) {
     const id = setInterval(() => {
       const ahora = performance.now()
       const t = (ahora - t0) / 1000
-      // El aro se mueve rápido y es pequeño: hay que seguirlo de verdad
-      const [ax, ay] = [0.6 * Math.sin(t * 1.6), 0.6 * Math.sin(t * 2.4 + 1)]
-      const dentro = Math.hypot(bola.current.x - ax, bola.current.y - ay) < RADIO_ARO
+      // La vela se mueve rápido y el aro es pequeño: hay que seguirla de verdad
+      const [vx, vy] = [0.6 * Math.sin(t * 1.6), 0.6 * Math.sin(t * 2.4 + 1)]
+      const dentro = Math.hypot(aro.current.x - vx, aro.current.y - vy) < RADIO_ARO
       if (vivo.current && dentro) {
         acumulado += ahora - antes
         poner(Math.floor(acumulado / 100))
       }
       antes = ahora
-      setDibujo({ ...bola.current, ax, ay, dentro })
+      setDibujo({ ...aro.current, vx, vy, dentro })
     }, 40)
     return () => {
       window.removeEventListener('deviceorientation', oir)
@@ -295,20 +295,20 @@ export function Equilibrio(p: Props) {
   const conDedo = (ev: React.PointerEvent<HTMLDivElement>) => {
     if (modo !== 'boton') return
     const r = ev.currentTarget.getBoundingClientRect()
-    bola.current = { x: limita(((ev.clientX - r.left) / r.width - 0.5) / 0.42), y: limita(((ev.clientY - r.top) / r.height - 0.5) / 0.42) }
+    aro.current = { x: limita(((ev.clientX - r.left) / r.width - 0.5) / 0.42), y: limita(((ev.clientY - r.top) / r.height - 0.5) / 0.42) }
   }
   return (
     <>
       <div onPointerMove={conDedo} onPointerDown={conDedo} className="relative aspect-square w-full max-w-xs touch-none rounded-[2.5rem] border-8 border-crema bg-noche">
-        <span className={`absolute h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 rounded-full border-8 ${dibujo.dentro ? 'border-oro bg-oro/30' : 'border-crema/60'}`} style={{ left: en(dibujo.ax), top: en(dibujo.ay) }} />
-        <span className="absolute -translate-x-1/2 -translate-y-1/2 text-4xl" style={{ left: en(dibujo.x), top: en(dibujo.y) }}>
+        <span className={`absolute h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 rounded-full border-8 ${dibujo.dentro ? 'border-oro bg-oro/30' : 'border-crema'}`} style={{ left: en(dibujo.x), top: en(dibujo.y) }} />
+        <span className="absolute -translate-x-1/2 -translate-y-1/2 text-4xl" style={{ left: en(dibujo.vx), top: en(dibujo.vy) }}>
           🕯️
         </span>
       </div>
       <p className="font-titulo text-4xl text-oro">
         {(n / 10).toFixed(1)} s {estado(p)}
       </p>
-      <p className="text-xl opacity-80">{modo === 'sensor' ? tr('Inclina el celular para llevar la vela dentro del aro.') : tr('Sin sensor: arrastra la vela con el dedo dentro del aro.')}</p>
+      <p className="text-xl opacity-80">{modo === 'sensor' ? tr('Inclina el celular para mover el aro y atrapar la vela.') : tr('Sin sensor: mueve el aro con el dedo y atrapa la vela.')}</p>
     </>
   )
 }

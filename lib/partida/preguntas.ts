@@ -13,13 +13,14 @@ export type Sorpresa =
   | { tipo: 'sino'; texto: string }
   /** Cuenta regresiva: el reloj se esconde y hay que tocar justo en el cero; gana quien más se acerque */
   | { tipo: 'cuenta'; segundos: number }
-  /** Decide Nina, la niña de la familia: ella señala a alguien en persona y en la tele se toca su ficha. `casillas` positivo es impulso; negativo, penalización */
-  | { tipo: 'elige'; texto: string; casillas: number }
+  /** Decide Nina, la niña de la familia: ella señala a alguien en persona y en la tele se toca su ficha. `casillas` positivo es impulso; negativo, penalización.
+   * `efecto`: lo que le pasará a quien señale, en pequeño bajo la pregunta · `pausa`: no tira el dado en la ronda siguiente · `juanito`: quién ejecuta la orden, embistiendo o soplando */
+  | { tipo: 'elige'; texto: string; casillas: number; efecto?: string; pausa?: boolean; juanito?: 'embiste' | 'sopla' }
 
 /** El minijuego de una ronda. Todos se juegan desde el celular */
 export type Prueba = (
-  /** `imagen`: foto que acompaña a la pregunta · `fotos`: una foto por opción, cuando lo que se elige es una imagen · `rotulos`: bajo cada foto va también su nombre */
-  | { tipo: 'trivia'; texto: string; opciones: string[]; correcta: number; imagen?: string; fotos?: string[]; rotulos?: boolean }
+  /** `imagen`: foto que acompaña a la pregunta · `fotos`: una foto por opción, cuando lo que se elige es una imagen · `rotulos`: bajo cada foto va también su nombre · `cancion`: de qué canción o de quién es lo que hay que completar · `titulo`: se completa el título, no la letra (letras, solo de dominio público) */
+  | { tipo: 'trivia'; texto: string; opciones: string[]; correcta: number; imagen?: string; fotos?: string[]; rotulos?: boolean; cancion?: string; titulo?: boolean }
   | { tipo: 'memoria'; texto: string; pasos: number }
   | { tipo: 'observa'; texto: string }
   | { tipo: 'ppt'; texto: string }
@@ -38,6 +39,8 @@ export type Prueba = (
 ) & { sorpresa?: Sorpresa }
 
 export const PROGRAMA = programa as Prueba[]
+/** Voz que presenta la sorpresa de la ronda `n` (desde 0): cada pregunta a Nina tiene la suya */
+export const vozSorpresa = (p: Prueba, n: number) => (p.sorpresa!.tipo === 'elige' ? `elige-${n + 1}` : p.sorpresa!.tipo)
 export type Trivia = Extract<Prueba, { tipo: 'trivia' }>
 /** La batalla final: preguntas de la familia que se responden todos a la vez; cada acierto es un golpe a Juanito. Vacía = no hay batalla */
 export const BATALLA = elige<unknown>(batallaCo, batallaFr) as Trivia[]
@@ -54,7 +57,7 @@ export const ENSAYO: { [T in Prueba['tipo']]: Extract<Prueba, { tipo: T }> } = {
   pulso: { tipo: 'pulso', texto: tr('¡Pulso! Toquen el botón sin parar'), segundos: 6 },
   agita: { tipo: 'agita', texto: tr('Agiten el celular como una maraca'), segundos: 6 },
   sopla: { tipo: 'sopla', texto: tr('Soplen sobre el celular para avivar la llama'), segundos: 7 },
-  equilibrio: { tipo: 'equilibrio', texto: tr('Inclinen el celular: la bola dentro del aro'), segundos: 8 },
+  equilibrio: { tipo: 'equilibrio', texto: tr('Inclinen el celular: atrapen la vela con el aro'), segundos: 8 },
   cara: { tipo: 'cara', texto: tr('Hagan el gesto que pide la tele'), segundos: 15 },
 }
 /** Cuántas reglas se explican antes de empezar */
@@ -86,8 +89,10 @@ export const NOMBRE_SORPRESA: Record<Sorpresa['tipo'], string> = {
 export const CUENTA = { visible: 3, margen: 4 }
 
 export const COLORES_MEMORIA = ['#d7263d', '#1b998b', '#f4b400', '#2e86de']
-export const EMOJIS = ['🎄', '⭐', '🎁', '🔔', '🕯️', '🍬', '🧦', '❄️', '🦌', '🎅', '🍪', '🎶', '🧣', '☃️', '🎀', '🌟', '🥁', '🍭', '🫏', '🎺', '🤶', '🧤', '🎉', '🍫', '🪅', '🎈', '🧁', '🥧', '🎸', '🍊', '🧸', '🪩', '🎂', '🍩', '🍇', '🧨', '🪄', '🎠', '🍯', '🥥', '🪵', '🧶', '🎻', '🍎']
-export const LADO_REJILLA = 6
+export const EMOJIS = ['🎄', '⭐', '🎁', '🔔', '🕯️', '🍬', '🧦', '❄️', '🦌', '🎅', '🍪', '🎶', '🧣', '☃️', '🎀', '🌟', '🥁', '🍭', '🫏', '🎺', '🤶', '🧤', '🎉', '🍫', '🪅', '🎈', '🧁', '🥧', '🎸', '🍊', '🧸', '🪩', '🎂', '🍩', '🍇', '🧨', '🪄', '🎠', '🍯', '🥥', '🪵', '🧶', '🎻', '🍎', '🥕', '🧀', '🌽', '🍋', '🐓', '🦜', '🛷', '🎯', '🪘', '🍍']
+/** Ojo de águila: lado de la rejilla en la ronda de verdad y en la práctica, que es más fácil */
+export const LADO_REJILLA = 7
+export const LADO_PRACTICA = 5
 export const MANOS = ['piedra', 'papel', 'tijera'] as const
 export const SUBRONDAS_PPT = 3
 

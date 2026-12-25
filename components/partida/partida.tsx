@@ -10,7 +10,7 @@ import { FR } from '@/lib/edicion'
 import { tr } from '@/lib/textos'
 import { alCaminar, alExplicar, alFinal, alLlegar, alPreguntar, alRevelar, alSorprender, APURA, BIENVENIDA, enBatalla, enDados, enEspera, LISTOS, YA, type Frase } from '@/lib/partida/guion'
 import { casilla, clasificacion, ganadores, INICIAL, presentes, pruebaActual, reducir, sinPlazo, type Accion } from '@/lib/partida/motor'
-import { BATALLA, ENSAYO, esDeMarcador, PROGRAMA, ROTULO, type Prueba } from '@/lib/partida/preguntas'
+import { BATALLA, ENSAYO, esDeMarcador, PROGRAMA, ROTULO, vozSorpresa, type Prueba } from '@/lib/partida/preguntas'
 import { quienDice, type Host } from '@/lib/partida/reparto'
 import { META, tiempos, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
@@ -279,7 +279,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
     const proxima = e.pregunta + (e.fase === 'sala' ? 1 : 2)
     if (e.fase === 'camino' || e.fase === 'batalla') precargar({ voz: ['batalla', 'batalla-fin', 'final-juanito', 'final-regalo', 'final-fiesta', 'final-mensaje'] })
     if (e.fase === 'sala' || e.fase === 'reglas') precargar({ voz: ['reglas-1', 'reglas-2', 'reglas-3', 'reglas-4', 'listos', 'ensayo-trivia', 'ensayo-memoria', 'ensayo-observa', 'ensayo-ppt', 'ensayo-estima', 'ensayo-pulso', 'ensayo-agita', 'ensayo-sopla', 'ensayo-equilibrio', 'ensayo-cara'] })
-    precargar({ voz: [proxima <= PROGRAMA.length ? `ronda-${proxima}` : 'gana-empate', enDados(e).voz, 'atajo', 'rodadero', 'mis-aguinaldos', PROGRAMA[e.pregunta]?.sorpresa?.tipo ?? 'atajo'] })
+    precargar({ voz: [proxima <= PROGRAMA.length ? `ronda-${proxima}` : 'gana-empate', enDados(e).voz, 'atajo', 'rodadero', 'mis-aguinaldos', PROGRAMA[e.pregunta]?.sorpresa ? vozSorpresa(PROGRAMA[e.pregunta], e.pregunta) : 'atajo'] })
     ponerMusica(musica[estado.fase])
     const nombre = efecto[estado.fase]
     if (nombre) sfx(nombre)

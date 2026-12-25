@@ -69,7 +69,7 @@ export function Presentador({ pose, frase, esquina, quien = 'principal' }: { pos
               esquina ? 'bottom-[104%] left-0 max-w-[15cqw] !text-[1.5cqw]' : 'bottom-[52%] left-[84%] max-w-[27cqw]'
             }`}
           >
-            {frase}
+            {frase.replace(/ ([?!:;»])/g, '\u00a0$1')}
           </motion.p>
         )}
       </AnimatePresence>

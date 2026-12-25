@@ -73,6 +73,11 @@ export function Batalla({ e, mudo }: { e: Estado; mudo?: boolean }) {
         <p className="text-[1.9cqw] font-semibold text-oro">
           {tr('¡Batalla final!')} · {tr('{n} de {m}', { n: e.asalto + 1, m: BATALLA.length })}
         </p>
+        {p.cancion && (
+          <p className="mt-[0.4cqw] rounded-full bg-oro px-[1.4cqw] font-titulo text-[1.7cqw] text-noche">
+            🎵 {p.titulo ? `${tr('Completen el título')} · ` : p.texto.includes('…') ? `${tr('Completen la letra')} · ` : ''}{p.cancion}
+          </p>
+        )}
         <h2 className={`mt-[0.4cqw] font-titulo leading-tight text-crema ${p.texto.length > 70 ? 'text-[2.4cqw]' : p.texto.length > 40 ? 'text-[2.9cqw]' : 'text-[3.6cqw]'}`}>{p.texto}</h2>
         <Trivia e={e} p={p} revelada={resuelta} estrecho />
         <p className="mt-[1cqw] font-titulo text-[2cqw] text-oro">

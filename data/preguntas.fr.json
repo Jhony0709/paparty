@@ -4,21 +4,29 @@
     "texto": "Mémoire : refaites les couleurs",
     "pasos": 5,
     "sorpresa": {
-      "tipo": "villano-adelante"
+      "tipo": "elige",
+      "texto": "D’après toi, Nina, qui court le plus vite ici ?",
+      "efecto": "La personne désignée avancera de 2 cases.",
+      "casillas": 2,
+      "juanito": "embiste"
     }
   },
   {
     "tipo": "trivia",
-    "texto": "Dans quelle ville se tient le plus ancien marché de Noël de France ?",
+    "texto": "Quel est le film français le plus vu au cinéma en France ?",
     "opciones": [
-      "Strasbourg",
-      "Colmar",
-      "Lille",
-      "Reims"
+      "Bienvenue chez les Ch’tis",
+      "Intouchables",
+      "La Grande Vadrouille",
+      "Astérix et Obélix : Mission Cléopâtre"
     ],
     "correcta": 0,
     "sorpresa": {
-      "tipo": "villano-atras"
+      "tipo": "elige",
+      "texto": "Nina, qui rigole le plus fort dans cette pièce ?",
+      "efecto": "Juanito soufflera sa bougie : la personne désignée reculera de 2 cases.",
+      "casillas": -2,
+      "juanito": "sopla"
     }
   },
   {
@@ -34,17 +42,19 @@
     "texto": "Œil de lynx : lequel ne bouge pas ?",
     "sorpresa": {
       "tipo": "elige",
-      "texto": "Nina, qui est le mieux habillé ce soir ?",
-      "casillas": 3
+      "texto": "Nina, saurais-tu nous dire qui a mis sa plus belle tenue aujourd’hui ?",
+      "efecto": "La personne désignée va se pavaner et en oublier de jouer le tour suivant.",
+      "casillas": 0,
+      "pausa": true
     }
   },
   {
     "tipo": "estima",
-    "texto": "En quelle année le chant « Douce nuit » a-t-il été chanté pour la première fois ?",
-    "min": 1700,
-    "max": 1950,
-    "correcta": 1818,
-    "unidad": "",
+    "texto": "Combien de boules de Noël sont accrochées sur le sapin de la maison ?",
+    "min": 0,
+    "max": 100,
+    "correcta": 25,
+    "unidad": "boules",
     "sorpresa": {
       "tipo": "zancadilla"
     }
@@ -59,12 +69,12 @@
   },
   {
     "tipo": "trivia",
-    "texto": "De quelle région vient la tradition des treize desserts de Noël ?",
+    "texto": "Combien mesure la tour Eiffel aujourd’hui, antennes comprises ?",
     "opciones": [
-      "La Provence",
-      "L’Alsace",
-      "La Bretagne",
-      "La Savoie"
+      "330 mètres",
+      "324 mètres",
+      "312 mètres",
+      "300 mètres"
     ],
     "correcta": 0,
     "sorpresa": {
@@ -73,7 +83,7 @@
   },
   {
     "tipo": "equilibrio",
-    "texto": "Équilibre : la bougie dans le cercle",
+    "texto": "Équilibre : attrapez la bougie avec le cercle",
     "segundos": 15
   },
   {
@@ -91,17 +101,19 @@
     "sorpresa": {
       "tipo": "elige",
       "texto": "Nina, qui a été le moins sage cette année ?",
-      "casillas": -3
+      "efecto": "Juanito soufflera sa bougie : la personne désignée reculera de 3 cases.",
+      "casillas": -3,
+      "juanito": "sopla"
     }
   },
   {
     "tipo": "trivia",
-    "texto": "Que représentait à l’origine la bûche de Noël ?",
+    "texto": "Avec quel pays la France partage-t-elle sa plus longue frontière terrestre ?",
     "opciones": [
-      "Une vraie bûche brûlée dans la cheminée",
-      "Un pain béni partagé à minuit",
-      "Un tronc de sapin décoré",
-      "Un gâteau réservé au roi"
+      "Le Brésil",
+      "L’Espagne",
+      "La Belgique",
+      "La Suisse"
     ],
     "correcta": 0
   }

@@ -1,7 +1,8 @@
 'use client'
 
 import { AnimatePresence, motion } from 'motion/react'
-import { REGLAS } from '@/lib/partida/preguntas'
+import { pruebaActual, respuestaDe } from '@/lib/partida/motor'
+import { COLORES_MEMORIA, REGLAS } from '@/lib/partida/preguntas'
 import type { Estado } from '@/lib/sala/mensajes'
 import { tr } from '@/lib/textos'
 import { ENTRA, Ficha } from './piezas'
@@ -52,16 +53,36 @@ export function Reglas({ e }: { e: Estado }) {
 export function Listos({ e }: { e: Estado }) {
   const aqui = e.jugadores.filter((j) => !e.ausentes.includes(j.codigo))
   const listos = aqui.filter((j) => e.votos[j.codigo]).length
+  const r = respuestaDe(e)
+  const tipo = pruebaActual(e).tipo
+  const buenos = e.jugadores.filter((j) => (e.ganados[j.codigo] ?? 0) > 0).map((j) => j.nombre)
   return (
-    <motion.div className="absolute inset-0 flex flex-col items-center pl-[15%] pr-[6%] pt-[9%] text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={ENTRA}>
+    <motion.div className={`absolute inset-0 flex flex-col items-center pl-[15%] pr-[6%] text-center ${r ? 'pt-[5%]' : 'pt-[9%]'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={ENTRA}>
       <p className="rounded-full bg-oro px-[1.6cqw] py-[0.2cqw] font-titulo text-[2cqw] text-noche">{tr('Era de práctica: no contaba')}</p>
-      <h2 className="mt-[1.2cqw] font-titulo text-[6cqw] leading-tight text-crema">{tr('¿Listos?')}</h2>
+      {r && (
+        <div className="mt-[1cqw] flex flex-col items-center rounded-[1.4cqw] bg-crema px-[3cqw] py-[0.8cqw] text-noche">
+          <p className="text-[1.7cqw] font-semibold opacity-80">{tr('La respuesta era')}</p>
+          {typeof r === 'string' ? (
+            <p className={`font-titulo leading-tight text-acento ${tipo === 'observa' ? 'text-[5cqw]' : 'text-[3.4cqw]'}`}>{r}</p>
+          ) : (
+            <div className="my-[0.6cqw] flex gap-[0.8cqw]">
+              {r.map((c, i) => (
+                <span key={i} className="h-[3cqw] w-[3cqw] rounded-full border-[0.3cqw] border-noche" style={{ background: COLORES_MEMORIA[c] }} />
+              ))}
+            </div>
+          )}
+          {(tipo === 'trivia' || tipo === 'observa') && (
+            <p className="max-w-[60cqw] text-[1.6cqw] font-semibold">{buenos.length ? tr('Acertaron: {nombres}', { nombres: buenos.join(', ') }) : tr('Nadie acertó esta vez')}</p>
+          )}
+        </div>
+      )}
+      <h2 className={`font-titulo leading-tight text-crema ${r ? 'mt-[0.6cqw] text-[4cqw]' : 'mt-[1.2cqw] text-[6cqw]'}`}>{tr('¿Listos?')}</h2>
       <p className="mt-[0.4cqw] text-[2.4cqw] font-semibold text-crema/90">{tr('Toquen «¡Listo!» en el celular. Ahora sí va en serio.')}</p>
-      <ul className="mt-[3.5cqw] flex flex-wrap justify-center gap-x-[2.4cqw] gap-y-[1.6cqw]">
+      <ul className={`${r ? 'mt-[1.6cqw]' : 'mt-[3.5cqw]'} flex flex-wrap justify-center gap-y-[1.6cqw] ${e.jugadores.length > 6 ? 'gap-x-[1.1cqw]' : 'gap-x-[2.4cqw]'}`}>
         {e.jugadores.map((j) => {
           const ya = Boolean(e.votos[j.codigo])
           return (
-            <li key={j.codigo} className={`flex w-[10cqw] flex-col items-center gap-[0.5cqw] ${e.ausentes.includes(j.codigo) ? 'opacity-30' : ''}`}>
+            <li key={j.codigo} className={`flex ${e.jugadores.length > 6 ? 'w-[8.4cqw]' : 'w-[10cqw]'} flex-col items-center gap-[0.5cqw] ${e.ausentes.includes(j.codigo) ? 'opacity-30' : ''}`}>
               <motion.div className="relative" animate={{ scale: ya ? 1.12 : 1, opacity: ya ? 1 : 0.55 }} transition={{ type: 'spring', bounce: 0.5 }}>
                 <Ficha jugador={j} grande />
                 {ya && (

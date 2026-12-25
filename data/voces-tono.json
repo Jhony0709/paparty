@@ -61,7 +61,7 @@
       "[playful, breathy] ¡Soplen la velita! [slow, teasing] Cojan aire… [shouting] ¡y soplen sin parar!"
     ],
     "equilibrio": [
-      "[focused, hushed] Equilibrio. [slow, careful] Lleven la vela dentro del aro… [mischievous] y que no se les escape."
+      "[hushed, tense] Equilibrio… ¡La vela se escapa! [urgent, excited] Atrápenla con el aro… [shouting] ¡y no la suelten!"
     ],
     "cara": [
       "[gleeful, laughing] ¡Pon la cara! [fast, teasing] Un gesto tras otro, hasta que se acabe el tiempo. [sassy] ¡Gana el que más haga!"
@@ -93,6 +93,6 @@
   "ensayo-pulso": "[friendly, clear, teacher-like] Una de práctica. [building excitement] Cuando yo termine, toquen el botón del celular lo más rápido que puedan. [fierce, laughing] ¡Gana el dedo más veloz!",
   "ensayo-agita": "[friendly, clear, teacher-like] Una de práctica. [instructive] Toquen para activar el sensor y, cuando yo termine, sacudan el celular como una maraca. [laughing, warning] ¡Agárrenlo bien!",
   "ensayo-sopla": "[friendly, clear, teacher-like] Una de práctica. [instructive] Activen el micrófono y, cuando yo termine, soplen sobre el celular. [playful] Gana quien más tiempo sople.",
-  "ensayo-equilibrio": "[friendly, clear, teacher-like] Una de práctica. [instructive] Activen el sensor e inclinen el celular para llevar la vela dentro del aro… [mischievous] que no se queda quieto.",
+  "ensayo-equilibrio": "[friendly, clear, teacher-like] Una de práctica. [instructive] Activen el sensor e inclinen el celular para mover el aro: atrapen la vela… [mischievous, excited] ¡que no se queda quieta!",
   "ensayo-cara": "[friendly, clear, teacher-like] Una de práctica. [instructive] Activen la cámara y hagan con la cara el gesto que salga en el celular. [laughing, teasing] ¡Sin pena!"
 }

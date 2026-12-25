@@ -36,6 +36,8 @@ export const Estado = z.object({
   /** Casillas extra para el dado, ganadas en el minijuego */
   bonos: z.record(z.string(), z.number()).default({}),
   dados: z.record(z.string(), z.number()).default({}),
+  /** Quienes no tiran el dado en la próxima ronda */
+  pausa: z.array(z.string()).default([]),
   movimientos: z.array(Movimiento).default([]),
   /** Qué viene cuando las fichas terminan de moverse */
   tras: z.enum(['sorpresa', 'ronda', 'fin']).default('ronda'),

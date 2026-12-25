@@ -72,6 +72,11 @@ leer(`data/preguntas${S}.json`).forEach((prueba, i, todas) => {
   const frase = opciones[n % opciones.length].replace('{texto}', prueba.texto).replace('{segundos}', prueba.segundos)
   voces[`ronda-${i + 1}`] = prueba.texto
   tono[`ronda-${i + 1}`] = i === todas.length - 1 ? `${tono.ronda.ultima} ${frase}` : frase
+  // Cada pregunta a Nina se dice con sus palabras
+  if (prueba.sorpresa?.tipo === 'elige') {
+    voces[`elige-${i + 1}`] = prueba.sorpresa.texto
+    tono[`elige-${i + 1}`] = `[excited, game show host] ${FR ? 'C’est Nina qui décide !' : '¡Decide Nina!'} [warm, playful, to a child] ${prueba.sorpresa.texto}`
+  }
 })
 
 // De cada voz generada se apunta con qué texto y qué voz se hizo: si cambia algo, se vuelve a generar sola

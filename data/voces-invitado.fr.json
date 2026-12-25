@@ -8,15 +8,15 @@
     "tono": "[building excitement] Et avec {nombre}… [shouting, overjoyed] la famille est au complet !"
   },
   "gana": {
-    "texto": "L’étoile brille à nouveau grâce à… {nombre} !",
-    "tono": "[solemn, dramatic, slow] L’étoile brille à nouveau grâce à… [shouting, euphoric] {nombre} ! [cheering, laughing]"
+    "texto": "Mesdames et messieurs… {nombre} a rallumé l’étoile de Noël !",
+    "tono": "[solemn, dramatic, slow] Mesdames et messieurs… [screaming, euphoric, football commentator] {nombre} a rallumé l’étoile de Noël ! [cheering, laughing]"
   },
   "mejor": {
-    "texto": "{nombre} remporte l’épreuve et le meilleur dé ! Quel niveau !",
-    "tono": "[impressed, energetic] {nombre} remporte l’épreuve et le meilleur dé ! [sassy, admiring] Quel niveau !"
+    "texto": "INCROYABLE ! {nombre} écrase tout le monde ! Quel talent !",
+    "tono": "[football commentator, screaming with joy] INCROYABLE ! [amazed, fast] {nombre} écrase tout le monde ! [euphoric] Quel talent !"
   },
   "mejor2": {
-    "texto": "Celle-ci est pour {nombre} ! Les autres, prenez-en de la graine.",
-    "tono": "[quick, triumphant] Celle-ci est pour {nombre} ! [teasing, dry] Les autres… prenez-en de la graine."
+    "texto": "Et c’est {nombre} qui rafle la mise ! Le salon est en feu !",
+    "tono": "[building excitement, breathless] Et c’est… {nombre} qui rafle la mise ! [shouting, laughing] Le salon est EN FEU !"
   }
 }

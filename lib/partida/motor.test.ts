@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARRANQUE, bonosDe, clasificacion, ganadores, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
+import { ARRANQUE, bonosDe, clasificacion, ganadores, respuestaDe, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
 import { REGLAS, type Prueba, type Trivia } from './preguntas'
 import { avanzar, empujar, ESCALERAS, META, RODADEROS } from './tablero'
 
@@ -88,9 +88,9 @@ describe('minijuegos', () => {
   })
   it('ojo de águila: una rejilla sin repetidos y un único quieto', () => {
     const e = con([OBSERVA, TRIVIA])
-    expect(new Set(e.rejilla).size).toBe(36)
+    expect(new Set(e.rejilla).size).toBe(49)
     const t = e.inicio!
-    const fin = jugar([voto('A', String(e.objetivo), t), voto('B', String((e.objetivo + 1) % 36), t), voto('C', '36', t)], e)
+    const fin = jugar([voto('A', String(e.objetivo), t), voto('B', String((e.objetivo + 1) % 49), t), voto('C', '49', t)], e)
     expect(fin.fase).toBe('pregunta')
     expect(pasa(fin).ganados).toEqual({ A: 100 })
   })
@@ -453,11 +453,11 @@ describe('personaje asignado', () => {
 })
 
 describe('ojo de águila', () => {
-  it('tiene 36 casillas distintas y la de verdad no repite el emoji quieto de la práctica', () => {
+  it('tiene 49 casillas distintas (25 en la práctica) y la de verdad no repite el emoji quieto de la práctica', () => {
     programa = [OBSERVA]
     for (const semilla of [0.1, 0.37, 0.52, 0.8, 0.93]) {
       let e = reducir(sala, { tipo: 'probar', ronda: 0, ensayo: true, ahora: 0, semilla })
-      expect(new Set(e.rejilla).size).toBe(36)
+      expect(new Set(e.rejilla).size).toBe(e.ensayo ? 25 : 49)
       const quieto = e.rejilla[e.objetivo]
       e = jugar([voto('A', '0', e.inicio!), voto('B', '0', e.inicio!), voto('C', '0', e.inicio!)], e)
       e = reducir(e, { tipo: 'cerrar', ahora: 0, semilla })
@@ -498,6 +498,26 @@ describe('decide Nina', () => {
     const fin = reducir(e, { tipo: 'elegir', codigo: 'B', ahora: e.inicio! })
     expect(fin).toMatchObject({ fase: 'camino', ganados: { B: 3 } })
     expect(fin.movimientos[0]).toMatchObject({ codigo: 'B', de: antes, a: antes + 3, por: 'aguinaldo' })
+  })
+
+  it('quien Nina manda a pavonearse juega el minijuego siguiente pero no tira el dado, y solo esa ronda', () => {
+    programa = [{ ...TRIVIA, sorpresa: { tipo: 'elige', texto: '¿?', casillas: 0, pausa: true } }, TRIVIA, TRIVIA]
+    const responden = (x: ReturnType<typeof reducir>) => pasa(jugar(['A', 'B', 'C'].map((c) => voto(c, '2', x.inicio!)), x))
+    let e = jugar([voto('A', '2'), voto('B', '2'), voto('C', '2')], reducirCon({ ...sala, ensayados: TIPOS }, { tipo: 'probar', ronda: 0, ensayo: false, ahora: 0, semilla: 0.3 }, programa))
+    e = pasa(jugar([tirar('A', 1), tirar('B', 1), tirar('C', 1)], pasa({ ...e, taller: false })))
+    e = reducir(e, { tipo: 'elegir', codigo: 'B', ahora: e.inicio! })
+    expect(e).toMatchObject({ fase: 'camino', pausa: ['B'], movimientos: [] })
+    e = responden(pasa(e))
+    expect(e).toMatchObject({ fase: 'dados', dados: { B: 0 } })
+    const antes = e.posiciones.B
+    expect(reducir(e, tirar('B', 1))).toBe(e)
+    // Con los otros dos basta
+    e = jugar([tirar('A', 1), tirar('C', 1)], e)
+    expect(e).toMatchObject({ fase: 'camino', pausa: [] })
+    expect(e.posiciones.B).toBe(antes)
+    expect(e.movimientos.some((m) => m.codigo === 'B')).toBe(false)
+    e = responden(pasa(e))
+    expect(e.dados).toEqual({})
   })
 
   it('también puede no elegir a nadie', () => {
@@ -657,5 +677,15 @@ describe('auditoría', () => {
     const e = { ...base, posiciones: { A: 57, B: 57, C: 3 }, jugadores: base.jugadores.map((j) => ({ ...j, puntos: j.codigo === 'B' ? 300 : 10 })) }
     expect(ganadores(e).map((j) => j.codigo)).toEqual(['B', 'A'])
     expect(ganadores(e)[0].codigo).toBe(clasificacion(e)[0].codigo)
+  })
+})
+
+describe('respuesta de la práctica', () => {
+  it('quiz, a ojo, ojo de águila y memoria la enseñan; duelos y marcadores no tienen', () => {
+    for (const [p, hay] of [[TRIVIA, true], [MEMORIA, true], [OBSERVA, true], [PPT, false], [{ tipo: 'pulso', texto: 'x' } as Prueba, false]] as const) {
+      programa = [p]
+      const e = reducir(sala, { tipo: 'probar', ronda: 0, ensayo: true, ahora: 0, semilla: 0.4 })
+      expect(respuestaDe(e, programa) !== null, p.tipo).toBe(hay)
+    }
   })
 })

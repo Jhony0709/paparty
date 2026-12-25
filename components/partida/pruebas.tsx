@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { sfx } from '@/lib/audio'
 import { ARRANQUE, arranque, MEMORIA, mayoria, NIVELES_MEMORIA, presentes, pruebaActual, sinPlazo } from '@/lib/partida/motor'
 import { FR } from '@/lib/edicion'
-import { COLORES_MEMORIA, CUENTA, LADO_REJILLA, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, type Prueba, type Trivia as TriviaP, enOrden, esDeMarcador, GESTOS, PUNTOS_GESTO, type DeMarcador } from '@/lib/partida/preguntas'
+import { COLORES_MEMORIA, CUENTA, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, type Prueba, type Trivia as TriviaP, enOrden, esDeMarcador, GESTOS, PUNTOS_GESTO, type DeMarcador } from '@/lib/partida/preguntas'
 import type { Estado } from '@/lib/sala/mensajes'
 import { tr } from '@/lib/textos'
 import { Barra, COMPLICE, ENTRA, Ficha, Marco, rutaFicha, useAhora } from './piezas'
@@ -81,19 +81,26 @@ function Memoria({ e }: { e: Estado }) {
   )
 }
 
+/** Nada se mueve hasta que quien presenta termina de hablar. En la de verdad, además, cada dibujo descansa a ratos: hay que mirar con calma */
 function Observa({ e }: { e: Estado }) {
+  const ahora = useAhora(e.fase === 'pregunta', 100)
+  const moviendo = e.fase === 'revelacion' || ahora >= (e.inicio ?? 0)
+  const mueve = !moviendo ? '' : e.ensayo ? 'tiembla' : 'tiembla-a-ratos'
   return (
-    <div className="mt-[0.9cqw] grid gap-[0.25cqw]" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
+    <div className="mt-[0.9cqw] grid gap-[0.25cqw]" style={{ gridTemplateColumns: `repeat(${Math.round(Math.sqrt(e.rejilla.length))}, 1fr)` }}>
       {e.rejilla.map((emoji, i) => {
         const quieto = i === e.objetivo
         return (
           <div
             key={i}
-            className={`flex h-[3.3cqw] w-[4.6cqw] items-center justify-center rounded-[0.7cqw] text-[2.3cqw] ${
+            className={`flex h-[3.1cqw] w-[4.6cqw] items-center justify-center rounded-[0.7cqw] text-[2.3cqw] ${
               e.fase === 'revelacion' && quieto ? 'bg-oro' : 'bg-crema/15'
             }`}
           >
-            <span className={quieto ? '' : 'tiembla'} style={{ animationDelay: `${-(i * 137) % 900}ms`, animationDuration: `${700 + ((i * 53) % 400)}ms` }}>
+            <span
+              className={quieto ? '' : mueve}
+              style={e.ensayo ? { animationDelay: `${-(i * 137) % 900}ms`, animationDuration: `${700 + ((i * 53) % 400)}ms` } : { animationDelay: `${-((i * 617) % 3000)}ms`, animationDuration: `${2600 + ((i * 271) % 1200)}ms` }}
+            >
               {emoji}
             </span>
           </div>
@@ -404,9 +411,15 @@ export function Dados({ e }: { e: Estado }) {
         const bono = e.bonos[j.codigo]
         return (
           <li key={j.codigo} className="flex w-[9.4cqw] flex-col items-center gap-[0.5cqw]">
-            <Dado key={dado ?? 'rodando'} valor={dado} bono={bono} orden={i} />
+            {e.pausa.includes(j.codigo) || dado === 0 ? (
+              <span className="flex h-[6cqw] items-center text-[4.4cqw] leading-none">💃</span>
+            ) : (
+              <Dado key={dado ?? 'rodando'} valor={dado} bono={bono} orden={i} />
+            )}
             <span className="h-[2cqw] font-titulo text-[1.5cqw] text-oro [text-shadow:0_0.15cqw_0.3cqw_#000,0_0_0.6cqw_#000]">
-              {dado ? (
+              {e.pausa.includes(j.codigo) || dado === 0 ? (
+                <span className="whitespace-nowrap">{tr('pasa turno')}</span>
+              ) : dado ? (
                 <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }}>
                   {tr('avanza {n}', { n: dado + (bono ?? 0) })}
                 </motion.span>
@@ -433,6 +446,9 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
   const resuelta = e.fase === 'camino'
   const nombre = (codigo: string) => e.jugadores.find((j) => j.codigo === codigo)?.nombre
   const cambios = Object.entries(e.ganados)
+  const elige = sorpresa.tipo === 'elige' ? sorpresa : null
+  // Qué hace Juanito al resolverse: lo suyo, o lo que le mande Nina
+  const golpe = sorpresa.tipo === 'villano-atras' ? 'sopla' : sorpresa.tipo === 'villano-adelante' ? 'embiste' : elige?.juanito
   const elegidos = mayoria(e.votos)
   const espera = sorpresa.tipo === 'reflejo' && ahora < (e.inicio ?? 0)
   const que = {
@@ -441,7 +457,8 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
     reflejo: espera ? tr('Esperen la señal… quien toque antes, pierde.') : tr('¡YA! ¡Toquen el celular!'),
     zancadilla: tr('Elijan en el celular a quién le meten el pie. El más elegido retrocede dos.'),
     sino: sorpresa.tipo === 'sino' ? sorpresa.texto : '',
-    elige: sorpresa.tipo === 'elige' ? `${sorpresa.texto} ${sorpresa.casillas > 0 ? tr('Avanza {n} casillas.', { n: sorpresa.casillas }) : tr('Retrocede {n} casillas.', { n: -sorpresa.casillas })}` : '',
+    // En francés el signo va tras un espacio: que no se quede solo en otra línea
+    elige: sorpresa.tipo === 'elige' ? sorpresa.texto.replace(/ ([?!])/g, '\u00a0$1') : '',
     cuenta: tr('Sigan contando en la cabeza y toquen el celular justo en el cero. ¡Gana quien más se acerque!'),
   }[sorpresa.tipo]
   // Cuenta regresiva: el reloj se ve los primeros segundos y luego se esconde
@@ -457,10 +474,10 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
       transition={ENTRA}
       className="absolute inset-x-[10%] top-[2.5%] flex flex-col items-center rounded-[1.6cqw] border-[0.4cqw] border-noche bg-crema px-[2cqw] py-[1cqw] text-center text-noche"
     >
-      {sorpresa.tipo.startsWith('villano') && (
+      {golpe && (
         <motion.img
           key={resuelta ? 'ataca' : 'llega'}
-          src={`/arte/juanito/${resuelta ? (sorpresa.tipo === 'villano-atras' ? 'sopla' : 'embiste') : 'reposo'}.webp`}
+          src={`/arte/juanito/${resuelta ? golpe : 'reposo'}.webp`}
           alt=""
           initial={{ opacity: 0, x: '-40%', rotate: -8 }}
           animate={{ opacity: 1, x: 0, rotate: 0 }}
@@ -476,7 +493,7 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
           initial={{ opacity: 0, scale: 0.4 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: 'spring', bounce: 0.5, duration: 0.7, delay: 0.25 }}
-          className="absolute -left-[2.5cqw] top-[3.4cqw] h-[8cqw] w-[8cqw] rounded-full border-[0.5cqw] border-crema bg-crema object-cover drop-shadow-[0_0.5cqw_0.5cqw_rgba(0,0,0,0.4)]"
+          className={`absolute ${golpe ? '-left-[4.5cqw] top-[10.5cqw]' : '-left-[2.5cqw] top-[3.4cqw]'} h-[8cqw] w-[8cqw] rounded-full border-[0.5cqw] border-crema bg-crema object-cover drop-shadow-[0_0.5cqw_0.5cqw_rgba(0,0,0,0.4)]`}
         />
       )}
       <p className={`font-titulo text-[3.4cqw] leading-tight ${!resuelta && sorpresa.tipo === 'reflejo' && !espera ? 'text-acento' : ''}`}>
@@ -484,10 +501,19 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
       </p>
       {resuelta ? (
         <p className="text-[2cqw] font-semibold">
-          {cambios.length ? cambios.map(([codigo, n]) => `${nombre(codigo)} ${signo(n)}`).join(' · ') : tr('Esta vez nadie se mueve.')}
+          {elige?.pausa && cambios.length
+            ? tr('{nombre} se pavonea… ¡y se le olvida tirar el dado en la próxima ronda!', { nombre: nombre(cambios[0][0]) ?? '' })
+            : cambios.length ? cambios.map(([codigo, n]) => `${nombre(codigo)} ${signo(n)}`).join(' · ') : tr('Esta vez nadie se mueve.')}
         </p>
       ) : (
-        <p className="text-[2cqw] font-semibold">{que}</p>
+        <>
+          <p className={elige ? 'font-titulo text-[2.4cqw] leading-tight text-acento' : 'text-[2cqw] font-semibold'}>{que}</p>
+          {elige && (
+            <p className="mt-[0.2cqw] text-[1.6cqw] font-semibold opacity-80">
+              {elige.efecto ?? (elige.casillas > 0 ? tr('Avanza {n} casillas.', { n: elige.casillas }) : tr('Retrocede {n} casillas.', { n: -elige.casillas }))}
+            </p>
+          )}
+        </>
       )}
       {sorpresa.tipo === 'elige' && !resuelta && (
         <div className="mt-[0.8cqw] flex flex-wrap items-start justify-center gap-[1cqw]">

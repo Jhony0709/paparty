@@ -7,7 +7,7 @@ import { tr } from '../textos'
 import type { Estado } from '../sala/mensajes'
 import { slug } from '../slug'
 import { ganadores } from './motor'
-import { PROGRAMA, type Prueba } from './preguntas'
+import { PROGRAMA, vozSorpresa, type Prueba } from './preguntas'
 import { tiempos } from './tablero'
 
 // Las dos ediciones tienen las mismas frases, cada una en su idioma
@@ -76,7 +76,9 @@ export function enBatalla(e: Estado, preguntas: number): Frase | null {
 }
 
 export function alSorprender(e: Estado, programa: Prueba[] = PROGRAMA): Frase {
-  const frase = fija(programa[e.pregunta].sorpresa!.tipo)
+  const p = programa[e.pregunta]
+  if (p.sorpresa!.tipo === 'elige') return { texto: '', pose: 'habla', voz: vozSorpresa(p, e.pregunta) }
+  const frase = fija(p.sorpresa!.tipo)
   // Una explicación larga taparía el cartel, que ya dice lo mismo: se oye, sin globo
   return frase.texto.length > 80 ? { ...frase, texto: '' } : frase
 }

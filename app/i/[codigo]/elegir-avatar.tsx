@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ARRANQUE, arranque, casilla, clasificacion, ganadores, pruebaActual } from '@/lib/partida/motor'
-import { BATALLA, COLORES_MEMORIA, LADO_REJILLA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, enOrden, esDeMarcador, type Trivia } from '@/lib/partida/preguntas'
+import { respuestaDe, ARRANQUE, arranque, casilla, clasificacion, ganadores, pruebaActual } from '@/lib/partida/motor'
+import { BATALLA, COLORES_MEMORIA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, enOrden, esDeMarcador, type Trivia } from '@/lib/partida/preguntas'
 import { META, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import type { Estado } from '@/lib/sala/mensajes'
@@ -80,6 +80,27 @@ function Estima({ min, max, unidad, enviar }: { min: number; max: number; unidad
   )
 }
 
+/** Tras la práctica: cuál era la respuesta y si este celular la acertó */
+function Respuesta({ e, codigo }: { e: Estado; codigo: string }) {
+  const r = respuestaDe(e)
+  if (!r) return null
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <p className="text-lg opacity-80">{tr('La respuesta era')}</p>
+      {typeof r === 'string' ? (
+        <p className="font-titulo text-3xl text-oro">{r}</p>
+      ) : (
+        <div className="flex gap-2">
+          {r.map((c, i) => (
+            <span key={i} className="h-8 w-8 rounded-full border-2 border-crema" style={{ background: COLORES_MEMORIA[c] }} />
+          ))}
+        </div>
+      )}
+      {pruebaActual(e).tipo !== 'memoria' && pruebaActual(e).tipo !== 'estima' && <p className="text-lg">{(e.ganados[codigo] ?? 0) > 0 ? tr('¡Acertaste! 🎉') : tr('Esta se te escapó 😅')}</p>}
+    </div>
+  )
+}
+
 /** Pulso: un botón enorme. Cuenta los toques aquí y manda el total cada poco, y una última vez al acabar */
 function Pulso({ abierto, cerrado, enviar }: { abierto: boolean; cerrado: boolean; enviar: (n: number) => void }) {
   const [n, setN] = useState(0)
@@ -103,7 +124,8 @@ function Pulso({ abierto, cerrado, enviar }: { abierto: boolean; cerrado: boolea
     <>
       <button
         disabled={!abierto || cerrado}
-        onPointerDown={() => setN(++cuenta.current)}
+        // Un botón apagado sigue recibiendo `pointerdown`: sin mirarlo aquí, los toques de antes de empezar daban ventaja
+        onPointerDown={() => abierto && !cerrado && setN(++cuenta.current)}
         className="flex aspect-square w-full max-w-xs touch-manipulation select-none flex-col items-center justify-center rounded-full border-8 border-crema bg-acento font-titulo text-5xl transition-transform duration-75 active:scale-90 disabled:opacity-50"
       >
         <span className="text-8xl">{n}</span>
@@ -336,6 +358,7 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
       {estado && yo && estado.fase === 'listos' && (
         <>
           <p className="rounded-full bg-oro px-4 py-1 font-titulo text-lg text-noche">{tr('Era de práctica: no contaba')}</p>
+          <Respuesta e={estado} codigo={codigo} />
           {miVoto ? (
             <p className="font-titulo text-3xl">{tr('¡Listo! Esperando a los demás…')}</p>
           ) : (
@@ -392,7 +415,7 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
           ) : prueba.tipo === 'observa' ? (
             <>
               <p className="font-titulo text-2xl">{tr('¿Cuál NO se mueve en la tele?')}</p>
-              <div className="grid w-full max-w-sm gap-1" style={{ gridTemplateColumns: `repeat(${LADO_REJILLA}, 1fr)` }}>
+              <div className="grid w-full max-w-sm gap-1" style={{ gridTemplateColumns: `repeat(${Math.round(Math.sqrt(estado.rejilla.length))}, 1fr)` }}>
                 {estado.rejilla.map((emoji, i) => (
                   <button
                     key={i}
@@ -438,7 +461,12 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
 
       {estado && yo && estado.fase === 'dados' && (
         <>
-          {estado.dados[codigo] ? (
+          {estado.pausa.includes(codigo) ? (
+            <>
+              <p className="text-8xl">💃</p>
+              <p className="font-titulo text-3xl">{tr('Estás tan elegante que se te olvidó tirar. ¡Esta ronda no mueves!')}</p>
+            </>
+          ) : estado.dados[codigo] ? (
             <>
               <p className="font-titulo text-8xl text-oro">{estado.dados[codigo]}</p>
               <p className="text-2xl">{estado.bonos[codigo] ? tr('más {n} de bono', { n: estado.bonos[codigo] }) : tr('Mira la tele 👀')}</p>
@@ -544,6 +572,7 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
             <p className="font-titulo text-3xl">{tr('Escucha la explicación en la tele 👀')}</p>
           ) : (
             <>
+              {BATALLA[estado.asalto].cancion && <p className="text-lg text-oro">🎵 {BATALLA[estado.asalto].titulo ? `${tr('Completen el título')} · ` : BATALLA[estado.asalto].texto.includes('…') ? `${tr('Completen la letra')} · ` : ''}{BATALLA[estado.asalto].cancion}</p>}
               <p className="font-titulo text-2xl">{BATALLA[estado.asalto].texto}</p>
               <Opciones p={BATALLA[estado.asalto]} orden={estado.orden} elegir={(i) => mandar('voto', String(i))} />
             </>

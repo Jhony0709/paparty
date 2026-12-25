@@ -139,6 +139,16 @@ body {
   display: inline-block;
   animation: tiembla 900ms ease-in-out infinite alternate;
 }
+/* Se menea poco y descansa casi la mitad del tiempo: en cualquier momento hay varios quietos, pero solo uno lo está siempre */
+.tiembla-a-ratos {
+  display: inline-block;
+  animation: tiembla-a-ratos 3s ease-in-out infinite;
+}
+@keyframes tiembla-a-ratos {
+  0%, 55%, 100% { transform: none; }
+  9%, 27%, 45% { transform: rotate(-6deg) translateY(-2%); }
+  18%, 36% { transform: rotate(6deg) translateY(2%); }
+}
 @keyframes tiembla {
   from {
     transform: translate(-7%, 5%) rotate(-9deg);

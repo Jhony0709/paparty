@@ -1,1 +1,103 @@
-[]
+[
+  {
+    "tipo": "trivia",
+    "texto": "À quelle date Céline et Jhonny ont-ils emménagé dans leur appartement ?",
+    "opciones": [
+      "Le 22 octobre",
+      "Le 24 octobre",
+      "Le 26 octobre",
+      "Le 28 octobre"
+    ],
+    "correcta": 1
+  },
+  {
+    "tipo": "trivia",
+    "cancion": "Je l’aime à mourir",
+    "texto": "Elle a fait de ma vie des cocottes en papier, des … de rire.",
+    "opciones": ["éclats", "instants", "nuages", "éclairs"],
+    "correcta": 0
+  },
+  {
+    "tipo": "trivia",
+    "texto": "Quels animaux la famille Quinones a-t-elle eus ?",
+    "opciones": [
+      "1 lapin, 3 chiens, 3 oiseaux, 2 canards",
+      "2 lapins, 2 chiens, 3 oiseaux, 1 canard",
+      "1 lapin, 4 chiens, 1 oiseau, 2 poules",
+      "1 chat, 3 chiens, 2 oiseaux, 2 canards"
+    ],
+    "correcta": 0
+  },
+  {
+    "tipo": "trivia",
+    "cancion": "Au clair de la lune",
+    "texto": "« Car dans sa cuisine, on bat le … »",
+    "opciones": [
+      "briquet",
+      "beurre",
+      "tambour",
+      "fer"
+    ],
+    "correcta": 0
+  },
+  {
+    "tipo": "trivia",
+    "texto": "Combien de pays Vulcan a-t-il visités ?",
+    "opciones": [
+      "2 pays",
+      "3 pays",
+      "4 pays",
+      "5 pays"
+    ],
+    "correcta": 1
+  },
+  {
+    "tipo": "trivia",
+    "cancion": "Whenever, Wherever · Shakira",
+    "texto": "Whenever, wherever, we're meant to be together, I'll be there and you'll be ____, and that's the deal, my dear.",
+    "opciones": ["near", "here", "dear", "clear"],
+    "correcta": 0
+  },
+  {
+    "tipo": "trivia",
+    "texto": "Pour obtenir 1 kg de pâtes fraîches italiennes, il faut environ combien de farine ?",
+    "opciones": [
+      "500 g",
+      "650 g",
+      "800 g",
+      "925 g"
+    ],
+    "correcta": 1
+  },
+  {
+    "tipo": "trivia",
+    "cancion": "La Marseillaise",
+    "texto": "« Mugir ces féroces … »",
+    "opciones": [
+      "soldats",
+      "guerriers",
+      "tyrans",
+      "ennemis"
+    ],
+    "correcta": 0
+  },
+  {
+    "tipo": "trivia",
+    "cancion": "Alors on danse",
+    "texto": "Qui dit dette te dit …, et lui dit assis dans la 💩",
+    "opciones": ["huissier", "banquier", "contrôleur", "dossier"],
+    "correcta": 0
+  },
+  {
+    "tipo": "trivia",
+    "cancion": "Carmen, de Bizet",
+    "texto": "« Rien n’y fait, menace ou … »",
+    "opciones": [
+      "prière",
+      "colère",
+      "promesse",
+      "caresse"
+    ],
+    "correcta": 0
+  }
+]
