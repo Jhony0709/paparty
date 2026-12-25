@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { respuestaDe, ARRANQUE, arranque, casilla, clasificacion, ganadores, pruebaActual } from '@/lib/partida/motor'
 import { BATALLA, COLORES_MEMORIA, MANOS, NOMBRE_SORPRESA, PROGRAMA, ROTULO, SUBRONDAS_PPT, enOrden, esDeMarcador, type Trivia } from '@/lib/partida/preguntas'
+import { premiosDe } from '@/lib/partida/premios'
 import { META, tramoDe } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import type { Estado } from '@/lib/sala/mensajes'
 import { FICHAS, rutaFicha } from '@/components/partida/piezas'
 import { mantenerDespierta } from '@/lib/util/despierta'
+import { FR } from '@/lib/edicion'
 import { tr } from '@/lib/textos'
 import { pip } from '@/lib/toque'
 import { FotoGanador } from './foto'
@@ -22,6 +24,39 @@ const OPCION =
 
 const MANO: Record<string, string> = { piedra: '✊', papel: '✋', tijera: '✌️' }
 const MIRA = <p className="text-xl opacity-80">{tr(tr('Mira la tele 👀'))}</p>
+
+const ordinal = (n: number) => (FR ? (n === 1 ? '1er' : `${n}e`) : `${n}º`)
+
+const MiCara = ({ avatar }: { avatar: number | null }) => <img src={rutaFicha(avatar ?? 1)} alt="" className="h-32 w-32 rounded-full border-4 border-crema bg-crema object-cover" />
+
+/** Mientras se mueve el tablero: tu personaje y, al terminar, tu puesto y a quién persigues */
+function MiPuesto({ e, codigo, visto }: { e: Estado; codigo: string; visto: boolean }) {
+  const orden = clasificacion(e)
+  const i = orden.findIndex((j) => j.codigo === codigo)
+  if (i < 0) return null
+  const mia = casilla(e, codigo)
+  const delante = orden[i - 1]
+  const detras = orden[1]
+  const falta = delante ? casilla(e, delante.codigo) - mia : 0
+  return (
+    <>
+      <img src={rutaFicha(orden[i].avatar ?? 1)} alt="" className="h-44 w-44 rounded-full border-8 border-crema bg-crema object-cover" />
+      <div className={`flex flex-col items-center gap-2 transition-opacity duration-500 ${visto ? '' : 'opacity-0'}`} aria-hidden={!visto}>
+        <p className="font-titulo text-6xl text-oro">{ordinal(i + 1)}</p>
+        <p className="text-xl">{tr('Vas por {tramo}: casilla {n} de {m}', { tramo: tramoDe(mia).toLowerCase(), n: mia, m: META })}</p>
+        <p className="rounded-3xl bg-crema px-5 py-2 font-titulo text-xl text-noche [text-wrap:balance]">
+          {!delante
+            ? detras && casilla(e, detras.codigo) < mia
+              ? tr('¡Vas en cabeza! {nombre} te persigue a {n}', { nombre: detras.nombre, n: mia - casilla(e, detras.codigo) })
+              : tr('¡Vas en cabeza, pero te pisan los talones!')
+            : falta
+              ? tr('Delante de ti: {nombre}, a {n}', { nombre: delante.nombre, n: falta })
+              : tr('¡En la misma casilla que {nombre}!', { nombre: delante.nombre })}
+        </p>
+      </div>
+    </>
+  )
+}
 
 /** Botones de un quiz, en el mismo orden barajado que enseña la tele; se manda el índice original */
 function Opciones({ p, orden, elegir }: { p: Trivia; orden: number[]; elegir: (i: number) => void }) {
@@ -451,11 +486,13 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
 
       {estado && yo && estado.fase === 'revelacion' && (
         <>
+          <MiCara avatar={yo.avatar} />
           <p className="text-lg text-oro">{ROTULO[prueba.tipo]}</p>
           <p className="font-titulo text-5xl">{tr('{n} puntos', { n: gano })}</p>
           <p className={estado.taller ? 'hidden' : 'text-2xl'}>
             {estado.bonos[codigo] ? tr('¡Bono de +{n} casillas para tu dado! 🎲', { n: estado.bonos[codigo] }) : tr('Esta vez sin bono. ¡A confiar en el dado!')}
           </p>
+          {estado.empuje[codigo] ? <p className="rounded-full bg-oro px-4 py-1 font-titulo text-xl text-noche">🚀 {tr('Empujón: +{n} por ir atrás', { n: estado.empuje[codigo] })}</p> : null}
         </>
       )}
 
@@ -469,7 +506,7 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
           ) : estado.dados[codigo] ? (
             <>
               <p className="font-titulo text-8xl text-oro">{estado.dados[codigo]}</p>
-              <p className="text-2xl">{estado.bonos[codigo] ? tr('más {n} de bono', { n: estado.bonos[codigo] }) : tr('Mira la tele 👀')}</p>
+              <p className="text-2xl">{(estado.bonos[codigo] ?? 0) + (estado.empuje[codigo] ?? 0) ? tr('más {n} de bono', { n: (estado.bonos[codigo] ?? 0) + (estado.empuje[codigo] ?? 0) }) : tr('Mira la tele 👀')}</p>
             </>
           ) : (
             <button
@@ -486,10 +523,9 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
 
       {estado && yo && estado.fase === 'camino' && (
         <>
+          {/* El puesto sale cuando las fichas ya se han movido en la tele: que el celular no se adelante */}
+          <MiPuesto e={estado} codigo={codigo} visto={Boolean(estado.limite && tele >= estado.limite - 1200)} />
           {MIRA}
-          <p className="font-titulo text-3xl">
-            {tr('Vas por {tramo}: casilla {n} de {m}', { tramo: tramoDe(miCasilla).toLowerCase(), n: miCasilla, m: META })}
-          </p>
         </>
       )}
 
@@ -582,7 +618,10 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
 
       {estado && yo && estado.fase === 'fin' && estado.podio && (
         <>
-          <p className="font-titulo text-5xl text-oro">{puesto}º</p>
+          <p className="font-titulo text-5xl text-oro">{ordinal(puesto)}</p>
+          {premiosDe(estado)[codigo] && (
+            <p className="rounded-full bg-oro px-5 py-2 font-titulo text-xl text-noche">{premiosDe(estado)[codigo].emoji} {premiosDe(estado)[codigo].nombre}</p>
+          )}
           <Regalo nombre={nombre} mensaje={regalo} imagen={regaloImagen} />
         </>
       )}
@@ -592,7 +631,7 @@ export function ElegirAvatar({ codigo, nombre, regalo, regaloImagen }: { codigo:
       {estado && yo && estado.fase === 'fin' && !estado.podio && ganadores(estado)[0]?.codigo !== codigo && (
         <>
           <p className="text-xl opacity-80">{tr('Resultado final')}</p>
-          <p className="font-titulo text-7xl text-oro">{puesto}º</p>
+          <p className="font-titulo text-7xl text-oro">{ordinal(puesto)}</p>
           <p className="text-2xl">
             {miCasilla >= META ? tr('¡Llegaste a la plaza! ⭐') : tr('Te quedaste en {tramo}, casilla {n}', { tramo: tramoDe(miCasilla).toLowerCase(), n: miCasilla })}
           </p>

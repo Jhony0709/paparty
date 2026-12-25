@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ARRANQUE, bonosDe, clasificacion, ganadores, respuestaDe, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
+import { premiosDe } from './premios'
+import { ARRANQUE, bonosDe, clasificacion, empujeDe, ganadores, respuestaDe, INICIAL, MS, reducir as reducirCon, SIN_PLAZO, vidaDeJuanito, type Accion } from './motor'
 import { REGLAS, type Prueba, type Trivia } from './preguntas'
 import { avanzar, empujar, ESCALERAS, META, RODADEROS } from './tablero'
 
@@ -208,7 +209,7 @@ describe('ronda', () => {
     expect(e.movimientos.filter((m) => m.por === 'dado').map((m) => m.codigo)).toEqual(['B', 'C', 'A'])
   })
   it('termina cuando alguien llega a la meta o se acaban las rondas', () => {
-    const cerca = { ...hastaDados(con([TRIVIA, TRIVIA])), posiciones: { A: META - 3, B: 1, C: 1 } }
+    const cerca = { ...hastaDados(con([TRIVIA])), posiciones: { A: META - 3, B: 1, C: 1 } }
     const llego = jugar([tirar('A', 6), tirar('B', 1), tirar('C', 1)], cerca)
     expect(llego.tras).toBe('fin')
     expect(pasa(llego).fase).toBe('fin')
@@ -675,8 +676,40 @@ describe('auditoría', () => {
   it('en un empate de casilla, quien encabeza la clasificación es también quien sale en la escena del regalo', () => {
     const base = con([TRIVIA, TRIVIA])
     const e = { ...base, posiciones: { A: 57, B: 57, C: 3 }, jugadores: base.jugadores.map((j) => ({ ...j, puntos: j.codigo === 'B' ? 300 : 10 })) }
-    expect(ganadores(e).map((j) => j.codigo)).toEqual(['B', 'A'])
+    expect(ganadores(e).map((j) => j.codigo)).toEqual(['B'])
+    // Iguales en todo: comparten la victoria
+    expect(ganadores({ ...base, posiciones: { A: 57, B: 57, C: 3 } })).toHaveLength(2)
     expect(ganadores(e)[0].codigo).toBe(clasificacion(e)[0].codigo)
+  })
+})
+
+describe('carrera abierta hasta el final', () => {
+  it('nadie entra en la plaza antes de la última ronda', () => {
+    const e = jugar([tirar('A', 6), tirar('B', 1), tirar('C', 1)], { ...hastaDados(con([TRIVIA, TRIVIA])), posiciones: { A: META - 3, B: 1, C: 1 } })
+    expect(e.posiciones.A).toBe(META - 1)
+    expect(e.tras).not.toBe('fin')
+  })
+  it('empuja a los de atrás, nunca a quien va de primero ni en la primera ronda', () => {
+    const base = con([TRIVIA, TRIVIA])
+    expect(empujeDe({ ...base, posiciones: { A: 20, B: 10, C: 4 } })).toEqual({ C: 2 })
+    expect(empujeDe({ ...base, posiciones: { A: 9, B: 9, C: 9 } })).toEqual({})
+    expect(hastaDados(base).empuje).toEqual({})
+  })
+  it('si llegan juntos, gana quien más golpeó a Juanito', () => {
+    const base = con([TRIVIA])
+    const e = { ...base, fase: 'fin' as const, posiciones: { A: META, B: META, C: 3 }, toques: { A: 2, B: 5, C: 9 } }
+    expect(ganadores(e).map((j) => j.codigo)).toEqual(['B'])
+  })
+  it('las rondas marcadas sin práctica empiezan en serio', () => {
+    programa = [{ ...TRIVIA, sinPractica: true } as Prueba]
+    expect(reducirCon({ ...sala, fase: 'reglas' }, { tipo: 'saltar', ahora: 0, semilla: 0.4 }, programa).ensayo).toBe(false)
+    expect(reducirCon(sala, { tipo: 'probar', ronda: 0, ensayo: true, ahora: 0, semilla: 0.4 }, programa).ensayo).toBe(true)
+  })
+  it('al final cada uno tiene un premio distinto', () => {
+    const e = { ...con([TRIVIA]), fase: 'fin' as const, toques: { A: 3 }, mejores: { pulso: ['A', 'B'] } }
+    const p = premiosDe(e)
+    expect(new Set(Object.values(p).map((x) => x.nombre)).size).toBe(3)
+    expect([p.B.emoji, p.A.emoji]).toEqual(['⚡', '💥'])
   })
 })
 

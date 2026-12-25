@@ -27,7 +27,8 @@
       "efecto": "Juanito soufflera sa bougie : la personne désignée reculera de 2 cases.",
       "casillas": -2,
       "juanito": "sopla"
-    }
+    },
+    "sinPractica": true
   },
   {
     "tipo": "agita",
@@ -65,7 +66,8 @@
     "sorpresa": {
       "tipo": "cuenta",
       "segundos": 10
-    }
+    },
+    "sinPractica": true
   },
   {
     "tipo": "trivia",
@@ -79,7 +81,8 @@
     "correcta": 0,
     "sorpresa": {
       "tipo": "reflejo"
-    }
+    },
+    "sinPractica": true
   },
   {
     "tipo": "equilibrio",
@@ -115,6 +118,7 @@
       "La Belgique",
       "La Suisse"
     ],
-    "correcta": 0
+    "correcta": 0,
+    "sinPractica": true
   }
 ]

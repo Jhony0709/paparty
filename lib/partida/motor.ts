@@ -7,6 +7,9 @@ export const PUNTOS_ACIERTO = 50
 export const PUNTOS_RAPIDEZ = 50
 /** Casillas extra en el dado para el podio del minijuego */
 export const BONOS = [3, 2, 1]
+/** Empujón a los que van más atrás: cuántos y cuántas casillas */
+export const REZAGADOS = 3
+export const EMPUJE = 2
 export const MEMORIA = { antes: 1500, paso: 800 }
 /** Cuenta atrás «3, 2, 1» antes de cada juego con reloj */
 export const ARRANQUE = 3000
@@ -27,6 +30,8 @@ export const MS = {
   zancadilla: 12000,
   sino: 10000,
   verSorpresa: 2600,
+  /** Lo que dura la escena de Nina cuando ha señalado a alguien */
+  verNina: 4200,
   /** Batalla: antes del primer golpe, lo que tarda cada uno y el respiro final */
   antesDeGolpear: 1800,
   golpe: 520,
@@ -45,8 +50,10 @@ export const INICIAL: Estado = {
   ausentes: [],
   posiciones: {},
   bonos: {},
+  empuje: {},
   dados: {},
   pausa: [],
+  mejores: {},
   movimientos: [],
   tras: 'ronda',
   secuencia: [],
@@ -122,14 +129,31 @@ export function mayoria(votos: Estado['votos']) {
 /** Los que tienen el celular conectado */
 export const presentes = (e: Estado) => e.jugadores.filter((j) => !e.ausentes.includes(j.codigo))
 export const casilla = (e: Estado, codigo: string) => e.posiciones[codigo] ?? 0
-/** Orden de carrera: más adelante primero; a igual casilla, quien más puntos lleva en minijuegos */
+/** Golpes dados a Juanito. Fuera de la batalla y el final, `toques` lleva la cuenta de otros juegos */
+export const golpesDe = (e: Estado, codigo: string) => (e.fase === 'batalla' || e.fase === 'fin' ? (e.toques[codigo] ?? 0) : 0)
+/** Orden de carrera: más adelante primero; a igual casilla, quien más golpeó a Juanito y luego quien más puntos lleva en minijuegos */
 export const clasificacion = (e: Estado) =>
-  [...e.jugadores].sort((a, b) => casilla(e, b.codigo) - casilla(e, a.codigo) || b.puntos - a.puntos)
-export function ganadores(e: Estado) {
+  [...e.jugadores].sort((a, b) => casilla(e, b.codigo) - casilla(e, a.codigo) || golpesDe(e, b.codigo) - golpesDe(e, a.codigo) || b.puntos - a.puntos)
+/** Los que llegaron más lejos, sin desempatar */
+export function primeros(e: Estado) {
   const maximo = Math.max(0, ...e.jugadores.map((j) => casilla(e, j.codigo)))
   // En el mismo orden que la clasificación: quien va primero en la lista es quien sale en la escena del regalo
   return clasificacion(e).filter((j) => casilla(e, j.codigo) === maximo)
 }
+/** Quien ganó: si varios llegan igual de lejos, decide la batalla y, si siguen iguales, los puntos de los minijuegos */
+export function ganadores(e: Estado) {
+  const lista = primeros(e)
+  return lista.filter((j) => golpesDe(e, j.codigo) === golpesDe(e, lista[0].codigo) && j.puntos === lista[0].puntos)
+}
+/** Los que van más atrás y se llevan un empujón en el dado: nunca más de la mitad, ni nadie que vaya de primero */
+export function empujeDe(e: Estado): Estado['empuje'] {
+  const maximo = Math.max(0, ...e.jugadores.map((j) => casilla(e, j.codigo)))
+  const cuantos = Math.min(REZAGADOS, Math.floor(e.jugadores.length / 2))
+  if (!cuantos) return {}
+  return Object.fromEntries(clasificacion(e).slice(-cuantos).filter((j) => casilla(e, j.codigo) < maximo).map((j) => [j.codigo, EMPUJE]))
+}
+/** Hasta la última ronda Juanito guarda la plaza: nadie pasa de la casilla anterior */
+export const plazaAbierta = (e: Estado, programa: Prueba[] = PROGRAMA) => e.pregunta + 1 >= programa.length
 
 /** El minijuego que se está jugando: el de la ronda o, en práctica, el de ensayo de su tipo */
 export const pruebaActual = (e: Estado, programa: Prueba[] = PROGRAMA): Prueba => (e.ensayo ? ENSAYO[programa[e.pregunta].tipo] : programa[e.pregunta])
@@ -200,6 +224,12 @@ function puntuar(e: Estado, p: Prueba): Estado['ganados'] {
   return ganados
 }
 
+/** Quiénes sacaron la mejor marca */
+function losMejores(ganados: Estado['ganados']) {
+  const maximo = Math.max(1, ...Object.values(ganados))
+  return Object.keys(ganados).filter((c) => ganados[c] === maximo)
+}
+
 /** Podio del minijuego → casillas extra. Quien empata comparte puesto; sin puntos no hay bono */
 export function bonosDe(ganados: Estado['ganados']) {
   const marcas = [...new Set(Object.values(ganados).filter((n) => n > 0))].sort((a, b) => b - a)
@@ -230,7 +260,7 @@ function abrirAsalto(e: Estado, n: number, ahora: number, semilla: number, q: Tr
 
 /** Se acabó la carrera: si hay preguntas de batalla, Juanito corta el paso a la plaza; si no, directo al final */
 function alFinal(e: Estado, ahora: number, semilla: number, batalla: Trivia[], dura: Dura): Estado {
-  if (!batalla.length) return { ...e, fase: 'fin', limite: null }
+  if (!batalla.length) return { ...e, fase: 'fin', toques: {}, limite: null }
   const vida = vidaDeJuanito(presentes(e).length || e.jugadores.length, batalla.length)
   return abrirAsalto({ ...e, vida, vidaMax: vida, toques: {}, movimientos: [], ganados: {}, bonos: {} }, 0, ahora, semilla, batalla[0], dura('batalla'))
 }
@@ -274,6 +304,7 @@ function abrirPrueba(e: Estado, pregunta: number, ahora: number, semilla: number
     ganados: {},
     prisa: {},
     bonos: {},
+    empuje: {},
     dados: {},
     movimientos: [],
     manos: {},
@@ -291,7 +322,8 @@ function abrirPrueba(e: Estado, pregunta: number, ahora: number, semilla: number
 /** Abre la ronda `n`: de práctica si su tipo de minijuego aún no se ha ensayado */
 function abrirRonda(e: Estado, n: number, ahora: number, semilla: number, programa: Prueba[], dura: Dura): Estado {
   const tipo = programa[n].tipo
-  const ensayo = !e.ensayados.includes(tipo)
+  // En el modo minijuegos la práctica se pide a mano y siempre se respeta
+  const ensayo = !e.ensayados.includes(tipo) && (e.taller || !programa[n].sinPractica)
   return abrirPrueba({ ...e, ensayo }, n, ahora, semilla, ensayo ? ENSAYO[tipo] : programa[n], dura(ensayo ? `ensayo-${tipo}` : `ronda-${n + 1}`))
 }
 
@@ -322,6 +354,8 @@ function cerrarPrueba(e: Estado, p: Prueba, ahora: number): Estado {
     fase: 'revelacion',
     ganados,
     bonos: bonosDe(ganados),
+    empuje: e.pregunta > 0 && !e.taller ? empujeDe(e) : {},
+    mejores: { ...e.mejores, [p.tipo]: losMejores(ganados) },
     manos: p.tipo === 'ppt' ? e.votos : e.manos,
     jugadores: e.jugadores.map((j) => ({ ...j, puntos: j.puntos + (ganados[j.codigo] ?? 0) })),
     inicio: ahora,
@@ -335,15 +369,15 @@ function resolverDados(e: Estado, ahora: number, semilla: number, programa: Prue
   for (const j of e.jugadores) dados[j.codigo] = e.pausa.includes(j.codigo) ? 0 : (dados[j.codigo] ?? 1 + Math.floor(r() * 6))
   const posiciones = { ...e.posiciones }
   const movimientos: Movimiento[] = []
+  const ultima = plazaAbierta(e, programa)
   // Mueve primero el que va más atrás: el líder cierra la ronda
   for (const j of [...e.jugadores].sort((a, b) => casilla(e, a.codigo) - casilla(e, b.codigo))) {
     if (!dados[j.codigo]) continue
-    const pasos = avanzar(j.codigo, casilla(e, j.codigo), dados[j.codigo] + (e.bonos[j.codigo] ?? 0))
+    const pasos = avanzar(j.codigo, casilla(e, j.codigo), dados[j.codigo] + (e.bonos[j.codigo] ?? 0) + (e.empuje[j.codigo] ?? 0), ultima ? META : META - 1)
     movimientos.push(...pasos)
     posiciones[j.codigo] = pasos.at(-1)?.a ?? casilla(e, j.codigo)
   }
   const llego = Object.values(posiciones).some((c) => c >= META)
-  const ultima = e.pregunta + 1 >= programa.length
   const inicio = ahora + MS.verDados
   return {
     ...e,
@@ -420,7 +454,7 @@ function cerrarSorpresa(e: Estado, ahora: number, p: Prueba): Estado {
     empujar(codigo, casilla(e, codigo), n, tipo.startsWith('villano') || elegida?.juanito ? 'villano' : 'aguinaldo'),
   )
   for (const m of movimientos) posiciones[m.codigo] = m.a
-  const inicio = ahora + MS.verSorpresa
+  const inicio = ahora + (elegida && Object.keys(e.votos).length ? MS.verNina : MS.verSorpresa)
   return { ...e, fase: 'camino', ganados: cambio, pausa: elegida?.pausa ? Object.keys(e.votos) : e.pausa, posiciones, movimientos, tras: 'ronda', inicio, limite: inicio + tiempos(movimientos).total }
 }
 
@@ -497,7 +531,7 @@ export function reducir(e: Estado, a: Accion, programa: Prueba[] = PROGRAMA, dur
       return cerrarSorpresa({ ...e, votos: a.codigo ? { [a.codigo]: 'elegido' } : {} }, a.ahora, p)
     case 'atajo':
       if (e.taller || ['sala', 'fin'].includes(e.fase) || (a.a === 'batalla' && e.fase === 'batalla')) return e
-      return a.a === 'batalla' ? alFinal(e, a.ahora, a.semilla, batalla, dura) : { ...e, fase: 'fin', limite: null, golpes: null }
+      return a.a === 'batalla' ? alFinal(e, a.ahora, a.semilla, batalla, dura) : { ...e, fase: 'fin', limite: null, golpes: null, toques: e.fase === 'batalla' ? e.toques : {} }
     case 'podio':
       return e.fase === 'fin' && !e.podio ? { ...e, podio: true } : e
     case 'probarBatalla':

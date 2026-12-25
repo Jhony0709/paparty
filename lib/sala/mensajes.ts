@@ -35,6 +35,8 @@ export const Estado = z.object({
   posiciones: z.record(z.string(), z.number()).default({}),
   /** Casillas extra para el dado, ganadas en el minijuego */
   bonos: z.record(z.string(), z.number()).default({}),
+  /** Casillas de más para quienes van más atrás */
+  empuje: z.record(z.string(), z.number()).default({}),
   dados: z.record(z.string(), z.number()).default({}),
   /** Quienes no tiran el dado en la próxima ronda */
   pausa: z.array(z.string()).default([]),
@@ -55,6 +57,8 @@ export const Estado = z.object({
   ensayados: z.array(z.string()).default([]),
   /** Qué regla se está explicando */
   paso: z.number().default(0),
+  /** Quiénes sacaron la mejor marca en cada tipo de minijuego: con esto se reparten los premios del final */
+  mejores: z.record(z.string(), z.array(z.string())).default({}),
   /** Modo minijuegos: se elige un juego suelto desde la tele y al acabar se vuelve al menú, sin tablero */
   taller: z.boolean().default(false),
   /** Quiz: en qué orden salen las opciones en pantalla (índices de la pregunta), barajado en cada partida */

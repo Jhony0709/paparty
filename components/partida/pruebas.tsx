@@ -409,6 +409,7 @@ export function Dados({ e }: { e: Estado }) {
       {e.jugadores.map((j, i) => {
         const dado = e.dados[j.codigo]
         const bono = e.bonos[j.codigo]
+        const empuje = e.empuje[j.codigo] ?? 0
         return (
           <li key={j.codigo} className="flex w-[9.4cqw] flex-col items-center gap-[0.5cqw]">
             {e.pausa.includes(j.codigo) || dado === 0 ? (
@@ -421,7 +422,7 @@ export function Dados({ e }: { e: Estado }) {
                 <span className="whitespace-nowrap">{tr('pasa turno')}</span>
               ) : dado ? (
                 <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }}>
-                  {tr('avanza {n}', { n: dado + (bono ?? 0) })}
+                  {tr('avanza {n}', { n: dado + (bono ?? 0) + empuje })}
                 </motion.span>
               ) : bono ? (
                 tr('+{n} de bono', { n: bono })
@@ -430,6 +431,7 @@ export function Dados({ e }: { e: Estado }) {
               )}
             </span>
             <span className="max-w-full truncate rounded-full bg-noche/85 px-[0.7cqw] text-center text-[1.3cqw] font-semibold text-crema">{j.nombre}</span>
+            {empuje > 0 && <span className="whitespace-nowrap rounded-full bg-oro px-[0.7cqw] font-titulo text-[1.2cqw] text-noche">🚀 +{empuje}</span>}
           </li>
         )
       })}
@@ -474,7 +476,7 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
       transition={ENTRA}
       className="absolute inset-x-[10%] top-[2.5%] flex flex-col items-center rounded-[1.6cqw] border-[0.4cqw] border-noche bg-crema px-[2cqw] py-[1cqw] text-center text-noche"
     >
-      {golpe && (
+      {golpe && !(FR && elige) && (
         <motion.img
           key={resuelta ? 'ataca' : 'llega'}
           src={`/arte/juanito/${resuelta ? golpe : 'reposo'}.webp`}
@@ -486,7 +488,7 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
         />
       )}
       {/* En la edición francesa Juanito no va solo: lo acompaña la niña de la familia */}
-      {FR && (sorpresa.tipo.startsWith('villano') || sorpresa.tipo === 'elige') && (
+      {FR && sorpresa.tipo.startsWith('villano') && (
         <motion.img
           src={rutaFicha(COMPLICE)}
           alt=""
@@ -535,7 +537,7 @@ export function Sorpresa({ e, alElegir }: { e: Estado; alElegir?: (codigo?: stri
         <p className="text-[1.6cqw]">{toques.map(([codigo, ms]) => `${nombre(codigo)} ${decimas(ms)}`).join(' · ')}</p>
       )}
       {!resuelta && sorpresa.tipo === 'zancadilla' && elegidos.length > 0 && (
-        <p className="text-[1.5cqw] opacity-70">{Object.keys(e.votos).length} ya eligieron</p>
+        <p className="text-[1.5cqw] opacity-70">{tr('Ya eligieron {n}', { n: Object.keys(e.votos).length })}</p>
       )}
       {!resuelta && sorpresa.tipo !== 'cuenta' && sorpresa.tipo !== 'elige' && e.inicio !== null && e.limite !== null && !espera && (
         <div className="mt-[0.6cqw] flex w-full justify-center [&>div]:bg-noche/20">

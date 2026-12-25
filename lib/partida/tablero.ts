@@ -79,8 +79,8 @@ export function lugar(casilla: number) {
 export type Movimiento = { codigo: string; de: number; a: number; por: 'dado' | 'escalera' | 'rodadero' | 'villano' | 'aguinaldo' }
 
 /** Avanza con el dado y, si cae en escalera o rodadero, lo recorre (uno solo, sin encadenar) */
-export function avanzar(codigo: string, de: number, casillas: number): Movimiento[] {
-  const a = Math.min(META, de + casillas)
+export function avanzar(codigo: string, de: number, casillas: number, tope = META): Movimiento[] {
+  const a = Math.min(tope, de + casillas)
   const movimientos: Movimiento[] = a === de ? [] : [{ codigo, de, a, por: 'dado' }]
   const salto = ESCALERAS[a] ?? RODADEROS[a]
   if (salto !== undefined) movimientos.push({ codigo, de: a, a: salto, por: salto > a ? 'escalera' : 'rodadero' })
@@ -98,13 +98,24 @@ export function empujar(codigo: string, de: number, casillas: number, por: 'vill
 }
 
 const ANTES = 1200
+const ENTRE_DADOS = 450
 /** Cuándo empieza y cuánto dura cada movimiento en pantalla (ms). La tele anima con esto y el motor espera lo mismo */
 export function tiempos(movimientos: Movimiento[]) {
+  // Los dados salen casi a la vez; escaleras, rodaderos y sorpresas van después, de uno en uno
+  let sale = ANTES
   let t = ANTES
-  const pasos = movimientos.map((m) => {
-    const dura = m.por === 'dado' ? 500 + 260 * Math.abs(m.a - m.de) : 1500
-    const paso = { ...m, empieza: t, dura }
-    t += dura + 350
+  const deDado = movimientos.map((m) => {
+    if (m.por !== 'dado') return null
+    const paso = { ...m, empieza: sale, dura: 500 + 260 * Math.abs(m.a - m.de) }
+    sale += ENTRE_DADOS
+    t = Math.max(t, paso.empieza + paso.dura + 350)
+    return paso
+  })
+  const pasos = movimientos.map((m, i) => {
+    const suyo = deDado[i]
+    if (suyo) return suyo
+    const paso = { ...m, empieza: t, dura: 1500 }
+    t += paso.dura + 350
     return paso
   })
   return { pasos, total: t + 900 }

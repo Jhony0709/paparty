@@ -1,7 +1,7 @@
 'use client'
 
-import { motion } from 'motion/react'
-import { casilla, clasificacion } from '@/lib/partida/motor'
+import { AnimatePresence, motion } from 'motion/react'
+import { casilla, clasificacion, plazaAbierta } from '@/lib/partida/motor'
 import { ESCALERAS, lugar, META, RODADEROS, tiempos } from '@/lib/partida/tablero'
 import type { Estado } from '@/lib/sala/mensajes'
 import { Ficha, useAhora } from './piezas'
@@ -23,7 +23,8 @@ function enPantalla(e: Estado, t: number) {
   }
   for (const p of pasos) {
     // La cámara se adelanta un instante a quien va a moverse
-    if (t >= p.empieza - 500 && t <= p.empieza + p.dura + 500) foco = p.codigo
+    // Con los dados se mueven varias a la vez: se ve el pueblo entero
+    if (p.por !== 'dado' && t >= p.empieza - 500 && t <= p.empieza + p.dura + 500) foco = p.codigo
     if (t < p.empieza) continue
     const avance = Math.min(1, (t - p.empieza) / p.dura)
     if (p.por === 'dado') {
@@ -100,6 +101,20 @@ export function Tablero({ estado, luz }: { estado: Estado; luz?: boolean }) {
             </div>
           )
         })}
+
+        {/* Juanito guarda la plaza hasta la última ronda */}
+        <AnimatePresence>
+          {!luz && !estado.taller && !plazaAbierta(estado) && (
+            <motion.img
+              key="guardia"
+              src="/arte/juanito/reposo.webp"
+              alt=""
+              className="absolute h-[9cqw] drop-shadow-[0_0.4cqw_0.4cqw_rgba(0,0,0,0.5)]"
+              style={{ left: `${lugar(META).x + 1}%`, top: `${lugar(META).y - 12}%` }}
+              exit={{ opacity: 0, x: '120%' }}
+            />
+          )}
+        </AnimatePresence>
 
         {clasificacion(estado)
           .reverse()

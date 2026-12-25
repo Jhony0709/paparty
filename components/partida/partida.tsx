@@ -9,10 +9,11 @@ import { TITULO } from '@/lib/juego'
 import { FR } from '@/lib/edicion'
 import { tr } from '@/lib/textos'
 import { alCaminar, alExplicar, alFinal, alLlegar, alPreguntar, alRevelar, alSorprender, APURA, BIENVENIDA, enBatalla, enDados, enEspera, LISTOS, YA, type Frase } from '@/lib/partida/guion'
-import { casilla, clasificacion, ganadores, INICIAL, presentes, pruebaActual, reducir, sinPlazo, type Accion } from '@/lib/partida/motor'
+import { casilla, clasificacion, ganadores, golpesDe, INICIAL, plazaAbierta, presentes, primeros, pruebaActual, reducir, sinPlazo, type Accion } from '@/lib/partida/motor'
 import { BATALLA, ENSAYO, esDeMarcador, PROGRAMA, ROTULO, vozSorpresa, type Prueba } from '@/lib/partida/preguntas'
 import { quienDice, type Host } from '@/lib/partida/reparto'
-import { META, tiempos, tramoDe } from '@/lib/partida/tablero'
+import { premiosDe } from '@/lib/partida/premios'
+import { META, tiempos } from '@/lib/partida/tablero'
 import { abrirCanal, type Canal } from '@/lib/sala/canal'
 import { Estado } from '@/lib/sala/mensajes'
 import { mantenerDespierta } from '@/lib/util/despierta'
@@ -20,6 +21,7 @@ import { Ajustes } from './ajustes'
 import { Batalla } from './batalla'
 import { Final } from './final'
 import { ENTRA, Ficha } from './piezas'
+import { EscenaNina } from './nina'
 import { Presentador } from './presentador'
 import { Listos, Reglas } from './reglas'
 import { Dados, Sorpresa, VistaPrueba } from './pruebas'
@@ -56,9 +58,10 @@ const nuevoId = (prioridad = false) => `${prioridad ? '0' : '1'}${Date.now()}${M
 
 /** Titular de la pantalla final y, si varios llegan igual de lejos, sus nombres debajo */
 function titularFinal(e: Estado) {
-  const primeros = ganadores(e)
-  if (primeros.length === 1) return { titulo: tr('¡Gana {nombre}!', { nombre: primeros[0].nombre }), debajo: casilla(e, primeros[0].codigo) >= META ? tr('Llevó la velita hasta la plaza y encendió la estrella.') : tr('Fue quien más lejos llevó la velita.') }
-  return { titulo: tr('¡Empate!'), debajo: primeros.map((j) => j.nombre).join(' · ') }
+  const ganan = ganadores(e)
+  const segundo = primeros(e)[1]
+  if (ganan.length === 1) return { titulo: tr('¡Gana {nombre}!', { nombre: ganan[0].nombre }), debajo: segundo ? (golpesDe(e, segundo.codigo) < golpesDe(e, ganan[0].codigo) ? tr('Llegaron juntos… ¡y decidieron los golpes a Juanito!') : tr('Llegaron juntos… ¡y decidieron los puntos de los minijuegos!')) : casilla(e, ganan[0].codigo) >= META ? tr('Llevó la velita hasta la plaza y encendió la estrella.') : tr('Fue quien más lejos llevó la velita.') }
+  return { titulo: tr('¡Empate!'), debajo: ganan.map((j) => j.nombre).join(' · ') }
 }
 
 const EMOJI: Record<Prueba['tipo'], string> = { trivia: '❓', memoria: '🧠', observa: '🦅', ppt: '✊', estima: '🎯', pulso: '👆', agita: '🎁', sopla: '🕯️', equilibrio: '🎱', cara: '😁' }
@@ -460,6 +463,12 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
             <AnimatePresence mode="wait">
               {porSorpresa ? <Sorpresa key="sorpresa" e={estado} alElegir={(codigo) => despachar({ tipo: 'elegir', codigo, ahora: Date.now() })} /> : <Dados key="dados" e={estado} />}
             </AnimatePresence>
+            {FR && porSorpresa && PROGRAMA[estado.pregunta].sorpresa?.tipo === 'elige' && <EscenaNina e={estado} mudo={espejo} />}
+            {!porSorpresa && (plazaAbierta(estado) || jugadores.some((j) => casilla(estado, j.codigo) >= META - 1)) && (
+              <p className="absolute bottom-[4%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-[0.3cqw] border-crema bg-acento px-[2cqw] py-[0.5cqw] font-titulo text-[1.9cqw] text-crema">
+                {plazaAbierta(estado) ? tr('¡Última ronda: la plaza está abierta!') : tr('Juanito guarda la plaza: nadie entra hasta la última ronda')}
+              </p>
+            )}
           </motion.div>
         )}
 
@@ -496,7 +505,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
               <p className="mt-[0.4cqw] max-w-[70cqw] text-center font-titulo text-[2.2cqw] text-oro [text-shadow:0_0.2cqw_0.4cqw_#134b57]">{titularFinal(estado).debajo}</p>
             </motion.div>
             <ol
-              className="relative mt-[2cqw] flex w-[40%] flex-col gap-[0.6cqw] self-end [&>li]:py-[0.35cqw]"
+              className="relative mt-[2cqw] flex w-[46%] flex-col gap-[0.6cqw] self-end [&>li]:py-[0.35cqw]"
             >
               {cineVisto && clasificacion(estado).map((j, i) => (
                 <motion.li
@@ -508,7 +517,7 @@ export function Partida({ invitados, taller = false, ensayo = false }: { invitad
                 >
                   <span className="w-[2.4cqw] font-titulo text-[2.2cqw]">{i + 1}</span>
                   <span className="flex-1 truncate text-[2cqw] font-semibold">{j.nombre}</span>
-                  <span className="text-[1.5cqw] font-semibold opacity-70">{tramoDe(casilla(estado, j.codigo))}</span>
+                  <span className="whitespace-nowrap text-[1.4cqw] font-semibold">{premiosDe(estado)[j.codigo]?.emoji} {premiosDe(estado)[j.codigo]?.nombre}</span>
                 </motion.li>
               ))}
             </ol>

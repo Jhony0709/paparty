@@ -54,7 +54,7 @@
   {
     "tipo": "trivia",
     "cancion": "Whenever, Wherever · Shakira",
-    "texto": "Whenever, wherever, we're meant to be together, I'll be there and you'll be ____, and that's the deal, my dear.",
+    "texto": "Whenever, wherever, we're meant to be together, I'll be there and you'll be …, and that's the deal, my dear.",
     "opciones": ["near", "here", "dear", "clear"],
     "correcta": 0
   },

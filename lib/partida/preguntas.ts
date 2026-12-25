@@ -36,7 +36,11 @@ export type Prueba = (
   | { tipo: 'equilibrio'; texto: string; segundos?: number }
   /** Pon la cara: hacer ante la cámara un gesto tras otro hasta que se acabe el tiempo; gana quien más haga */
   | { tipo: 'cara'; texto: string; segundos?: number }
-) & { sorpresa?: Sorpresa }
+) & {
+  sorpresa?: Sorpresa
+  /** Se juega directamente, sin ronda de práctica antes */
+  sinPractica?: boolean
+}
 
 export const PROGRAMA = programa as Prueba[]
 /** Voz que presenta la sorpresa de la ronda `n` (desde 0): cada pregunta a Nina tiene la suya */

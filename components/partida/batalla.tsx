@@ -90,7 +90,7 @@ export function Batalla({ e, mudo }: { e: Estado; mudo?: boolean }) {
                   : tr('{n} golpes', { n: golpes.length })
                 : tr('Nadie acertó… ¡Juanito se ríe!')
             : hablando
-              ? tr('Cada respuesta correcta es un golpe')
+              ? tr('Cada respuesta correcta es un golpe… y desempata la carrera')
               : tr('Han respondido {n} de {m}', { n: presentes(e).filter((j) => e.votos[j.codigo]).length, m: presentes(e).length })}
         </p>
       </div>
