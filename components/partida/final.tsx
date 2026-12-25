@@ -167,7 +167,7 @@ export function Final({
             <Marco>
               <div className="aspect-video w-full">
                 {paso === 'mensaje' ? (
-                  <video src={MENSAJE} autoPlay playsInline controls onEnded={() => fin.current()} onError={() => fin.current()} className="h-full w-full object-contain" />
+                  <video src={MENSAJE} autoPlay playsInline onClick={(e) => void e.currentTarget.play()} onEnded={() => fin.current()} onError={() => fin.current()} className="h-full w-full object-contain" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[10cqw]">💌</div>
                 )}
